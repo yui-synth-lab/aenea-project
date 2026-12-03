@@ -4,6 +4,7 @@
  */
 
 import * as fs from 'fs';
+import { tmpdir } from 'os';
 import * as path from 'path';
 import BetterSqlite3 from 'better-sqlite3';
 import { DatabaseManager } from '../../src/server/database-manager';
@@ -165,5 +166,45 @@ describe('Database Persistence – somnia_state qualia', () => {
         second?.close();
       }
     });
+  });
+});
+
+describe('Consciousness state persistence', () => {
+  it('loads the latest saved state after reopening the database', () => {
+    const dir = fs.mkdtempSync(path.join(tmpdir(), 'aenea-state-'));
+    const dbPath = path.join(dir, 'state.db');
+    const initial = {
+      systemClock: 10,
+      energy: 80,
+      totalQuestions: 5,
+      totalThoughts: 10,
+      lastActivity: '2026-01-01T00:00:00.000Z'
+    };
+    const latest = {
+      systemClock: 20,
+      energy: 60,
+      totalQuestions: 8,
+      totalThoughts: 15,
+      lastActivity: '2026-01-01T00:10:00.000Z'
+    };
+
+    try {
+      const writer = new DatabaseManager(dbPath);
+      try {
+        writer.saveConsciousnessState(initial);
+        writer.saveConsciousnessState(latest);
+      } finally {
+        writer.close();
+      }
+
+      const reader = new DatabaseManager(dbPath);
+      try {
+        expect(reader.getConsciousnessState()).toEqual(latest);
+      } finally {
+        reader.close();
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

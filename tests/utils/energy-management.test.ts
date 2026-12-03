@@ -80,3 +80,24 @@ describe('EnergyManager', () => {
     });
   });
 });
+
+describe('Energy reservations', () => {
+  it('preserves the reserve floor and clears a reservation without refunding it', () => {
+    jest.useFakeTimers({ now: new Date(2026, 0, 1, 12) });
+    const energy = new EnergyManager(10);
+
+    try {
+      expect(energy.reserveEnergy(6, 'thought cycle')).toBe(false);
+      expect(energy.getEnergyState()).toMatchObject({ available: 10, reserved: 0 });
+
+      expect(energy.reserveEnergy(5, 'thought cycle')).toBe(true);
+      expect(energy.getEnergyState()).toMatchObject({ available: 5, reserved: 5 });
+
+      expect(energy.releaseReservedEnergy()).toBe(5);
+      expect(energy.getEnergyState()).toMatchObject({ available: 5, reserved: 0 });
+    } finally {
+      energy.cleanup();
+      jest.useRealTimers();
+    }
+  });
+});
