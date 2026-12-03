@@ -13,6 +13,7 @@
  */
 
 import { ConsciousnessLifecycle } from '../../src/server/services/consciousness-lifecycle';
+import { EnergyManager } from '../../src/utils/energy-management';
 
 function createCtx(overrides: Record<string, any> = {}) {
   const events: Array<{ name: string; payload: any }> = [];
@@ -238,6 +239,32 @@ describe('ConsciousnessLifecycle.processThoughtCycle', () => {
       expect(names().filter(n => n === 'consciousnessAwakened')).toHaveLength(1);
     });
 
+    it('resumes trigger generation when the energy manager recharges to the floor', async () => {
+      jest.useFakeTimers({ now: new Date(2026, 0, 1, 12) });
+      const energy = new EnergyManager(8);
+      const { lifecycle, deps, ctx } = createLifecycle({ energyManager: energy });
+
+      try {
+        await lifecycle.processThoughtCycle();
+        expect(deps.thoughtPipeline.generateInternalTrigger).not.toHaveBeenCalled();
+        expect(ctx.emit).toHaveBeenCalledWith('consciousnessDormant', {
+          reason: 'insufficient_energy', currentEnergy: 8, requiredEnergy: 8.3, timestamp: Date.now()
+        });
+
+        energy.rechargeEnergy(0.3);
+        await lifecycle.processThoughtCycle();
+
+        expect(ctx.emit).toHaveBeenCalledWith('consciousnessAwakened', {
+          currentEnergy: 8.3, timestamp: Date.now()
+        });
+        expect(deps.thoughtPipeline.generateInternalTrigger).toHaveBeenCalledTimes(1);
+        expect(ctx.isProcessingCycle).toBe(false);
+      } finally {
+        energy.cleanup();
+        jest.useRealTimers();
+      }
+    });
+
     it('does not announce an awakening it never went to sleep for', async () => {
       const { lifecycle, names } = createLifecycle();
       await lifecycle.processThoughtCycle();
@@ -267,6 +294,22 @@ describe('ConsciousnessLifecycle.processThoughtCycle', () => {
       const { lifecycle, ctx } = createLifecycle();
       await lifecycle.processThoughtCycle();
       expect(ctx.lifespanManager.tick).not.toHaveBeenCalled();
+    });
+
+    it('releases processing and skips mortality persistence when thought execution fails', async () => {
+      const { lifecycle, deps, ctx, events } = createLifecycle();
+      const trigger = { category: 'philosophical', importance: 0.8, question: 'Why?' };
+      deps.thoughtPipeline.generateInternalTrigger.mockResolvedValue(trigger);
+      ctx.somnia.tick.mockResolvedValue({ somatic: { phi: 80 } });
+      deps.thoughtPipeline.executeAdaptiveThoughtCycle.mockRejectedValue(new Error('execution failed'));
+
+      await expect(lifecycle.processThoughtCycle()).rejects.toThrow('execution failed');
+
+      expect(deps.thoughtPipeline.executeAdaptiveThoughtCycle).toHaveBeenCalledWith(trigger);
+      expect(ctx.databaseManager.updateMortalityState).not.toHaveBeenCalled();
+      expect(ctx.isProcessingCycle).toBe(false);
+      expect(events.filter(e => e.name === 'cycleProcessingChanged').map(e => e.payload))
+        .toEqual([{ isProcessingCycle: true }, { isProcessingCycle: false }]);
     });
   });
 });

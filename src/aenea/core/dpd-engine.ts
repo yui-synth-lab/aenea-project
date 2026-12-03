@@ -920,15 +920,23 @@ export class DPDEngine {
     const maxWeight = 0.70;  // Maintain diversity
 
     // Apply boundary constraints before normalization
-    let empathy = Math.max(minWeight, Math.min(maxWeight, weights.empathy));
-    let coherence = Math.max(minWeight, Math.min(maxWeight, weights.coherence));
-    let dissonance = Math.max(minWeight, Math.min(maxWeight, weights.dissonance));
+    const components = [weights.empathy, weights.coherence, weights.dissonance];
+    const clamped = components.map(weight => Math.max(minWeight, Math.min(maxWeight, weight)));
 
     // Normalize to sum to 1
-    const total = empathy + coherence + dissonance;
-    empathy /= total;
-    coherence /= total;
-    dissonance /= total;
+    const total = clamped.reduce((sum, weight) => sum + weight, 0);
+    let normalized = clamped.map(weight => weight / total);
+
+    if (normalized.some(weight => weight < minWeight)) {
+      // Reserve the minimum for each component, then scale the portions above it.
+      // The other two minima leave at most 0.70 for any one component.
+      const excess = normalized.map(weight => Math.max(0, weight - minWeight));
+      const totalExcess = excess.reduce((sum, weight) => sum + weight, 0);
+      const remaining = 1 - components.length * minWeight;
+      normalized = excess.map(weight => minWeight + remaining * (weight / totalExcess));
+    }
+
+    const [empathy, coherence, dissonance] = normalized;
 
     return {
       empathy: Math.round(empathy * 1000) / 1000,
