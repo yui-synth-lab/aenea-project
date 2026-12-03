@@ -9,7 +9,9 @@
 import { Router, Request, Response } from 'express';
 import ConsciousnessBackend from '../consciousness-backend.js';
 
-export function createStimulusRoutes(consciousnessBackend: ConsciousnessBackend): Router {
+export function createStimulusRoutes(consciousnessBackend: Pick<ConsciousnessBackend,
+  'processStimulus' | 'getObservableResponse' | 'getDialogueHistory' | 'getLatestObservableResponse'
+>): Router {
   const router = Router();
 
   /**
@@ -34,11 +36,10 @@ export function createStimulusRoutes(consciousnessBackend: ConsciousnessBackend)
         metadata
       });
 
-      res.json({
-        success: true,
-        stimulusId: result.stimulusId,
-        thoughtCycleId: result.thoughtCycleId,
-        message: '刺激を受容しました。処理を開始します。'
+      res.status(501).json({
+        success: false,
+        status: result.status,
+        message: '刺激の保存と処理は未実装です。'
       });
     } catch (error: any) {
       console.error('Stimulus processing error:', error);

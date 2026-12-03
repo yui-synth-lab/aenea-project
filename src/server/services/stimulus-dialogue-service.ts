@@ -157,19 +157,9 @@ export class StimulusDialogueService {
   /**
    * Process external stimulus (human question, environmental trigger, etc.)
    */
-  async processStimulus(stimulus: { source: string; content: string; metadata?: any }): Promise<{ stimulusId: string; thoughtCycleId: string }> {
-    // TODO: Implement full stimulus processing
-    // For now, return stub response
-    const stimulusId = `stim_${Date.now()}`;
-    const thoughtCycleId = `cycle_${Date.now()}`;
-
-    log.info('Consciousness', `📨 Received stimulus from ${stimulus.source}: ${stimulus.content.substring(0, 50)}...`);
-
-    // Save stimulus to database (when table is ready)
-    // const interpretation = await this.stimulusReceptionStage.run(stimulus);
-    // const thoughtCycle = await this.runThoughtCycle(interpretation);
-
-    return { stimulusId, thoughtCycleId };
+  async processStimulus(stimulus: { source: string; content: string; metadata?: any }): Promise<{ status: 'not_implemented' }> {
+    log.info('Consciousness', `Stimulus processing is not implemented (source: ${stimulus.source})`);
+    return { status: 'not_implemented' };
   }
 
   /**

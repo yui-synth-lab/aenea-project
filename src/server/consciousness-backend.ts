@@ -554,7 +554,7 @@ class ConsciousnessBackend extends EventEmitter {
   /**
    * Process external stimulus (human question, environmental trigger, etc.)
    */
-  async processStimulus(stimulus: { source: string; content: string; metadata?: any }): Promise<{ stimulusId: string; thoughtCycleId: string }> {
+  async processStimulus(stimulus: { source: string; content: string; metadata?: any }) {
     return this.stimulusDialogueService.processStimulus(stimulus);
   }
 
