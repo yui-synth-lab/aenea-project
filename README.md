@@ -136,18 +136,25 @@ aenea-project/
 ## 🚀 セットアップ
 
 ### 必要環境
-- Node.js 18+
-- npm または pnpm
+- Node.js 24
+- pnpm 10.28.2
 - AI API キー (Gemini 等)
+
+依存関係のインストールには、CI と同じ pnpm と `pnpm-lock.yaml` を使用します。
 
 ### インストールと起動
 ```bash
-git clone https://github.com/yourusername/aenea-project.git
+git clone --recurse-submodules https://github.com/yui-synth-lab/aenea-project.git
 cd aenea-project
-pnpm install
+pnpm install --frozen-lockfile
+(cd yui-protocol && pnpm install --no-frozen-lockfile)
+pnpm run build:yui
 cp .env.example .env     # APIキーを設定
-pnpm run dev             # 開発サーバー起動
 ```
+
+すでにクローン済みの場合は、依存関係をインストールする前に `git submodule update --init --recursive` でサブモジュールを取得してください。Yui Protocol のロックファイルは上流のマニフェストとずれているため、CI と同じくサブモジュール内では `--no-frozen-lockfile` を指定します。
+
+リポジトリのルートから別々のターミナルで API サーバー（`pnpm run dev:server`）と UI（`pnpm run dev:ui`）を起動します。ブラウザーで <http://localhost:3000> を開いてください。
 
 ### ローカル LLM: Strata
 [Strata](https://github.com/Niko1221/Strata) を使うと、Qwen / DeepSeek を手元のマシンで動かして Aenea の思考エンジンにできます（API キー不要）。
