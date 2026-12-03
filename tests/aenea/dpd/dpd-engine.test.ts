@@ -36,4 +36,20 @@ describe('DPDEngine weight updates', () => {
     const total = weights.empathy + weights.coherence + weights.dissonance;
     expect(Math.abs(total - 1)).toBeLessThanOrEqual(0.001 + Number.EPSILON);
   });
+
+  it('keeps all weights in range when normalization would lower a weight below 0.15', async () => {
+    const engine = new DPDEngine({
+      empathy: 0.15, coherence: 0.45, dissonance: 0.40, timestamp: now - 1, version: 2
+    });
+
+    await engine.updateWeights({ ...scores, empathy: 1, coherence: 0, dissonance: 0 });
+
+    const { empathy, coherence, dissonance } = engine.getCurrentWeights();
+    for (const weight of [empathy, coherence, dissonance]) {
+      expect(weight).toBeGreaterThanOrEqual(0.15);
+      expect(weight).toBeLessThanOrEqual(0.70);
+    }
+    expect(empathy).toBe(0.15);
+    expect(Math.abs(empathy + coherence + dissonance - 1)).toBeLessThanOrEqual(0.001 + Number.EPSILON);
+  });
 });
