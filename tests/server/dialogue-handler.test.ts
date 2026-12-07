@@ -226,7 +226,11 @@ describe('DialogueHandler Attitude Change Integration', () => {
     ['empty body before next label', '応答本文:\n感情状態: 静穏\n'],
     ['quoted whitespace body', '応答本文: 「   」\n感情状態: 静穏'],
     ['bold markdown labels missing body', '**即座の反応:** なるほど\n**感情状態:** 静穏'],
-    ['mixed plain and bold labels with empty body', '応答本文:\n**感情状態:** 静穏']
+    ['mixed plain and bold labels with empty body', '応答本文:\n**感情状態:** 静穏'],
+    ['combined emphasis missing body', '***即座の反応:*** なるほど\n***感情状態:*** 静穏'],
+    ['numbered list missing body', '1. 即座の反応: なるほど\n2. 感情状態: 静穏'],
+    ['space before colon missing body', '即座の反応 : なるほど\n感情状態 : 静穏'],
+    ['mixed plain and combined emphasis', '応答本文:\n***感情状態:*** 静穏']
   ])('should reject structured output with empty body (%s) as fallback', async (_label, content) => {
     (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
       label: 'neutral',
@@ -245,7 +249,10 @@ describe('DialogueHandler Attitude Change Integration', () => {
     expect(mockDb.saveDialogue).not.toHaveBeenCalled();
   });
 
-  test('should parse markdown bold structured response with valid body normally', async () => {
+  test.each([
+    '**即座の反応:** なるほど\n**応答本文:** 正常な太字構造化返答です。\n**感情状態:** 静穏',
+    '1. ***即座の反応*** : なるほど\n2. ***応答本文*** : 正常な太字構造化返答です。\n3. ***感情状態*** : 静穏'
+  ])('should parse decorated structured response with valid body normally', async (content) => {
     (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
       label: 'neutral',
       valence: 0,
@@ -255,7 +262,7 @@ describe('DialogueHandler Attitude Change Integration', () => {
     mockAi.execute
       .mockResolvedValueOnce({
         success: true,
-        content: '**即座の反応:** なるほど\n**応答本文:** 正常な太字構造化返答です。\n**感情状態:** 静穏',
+        content,
         duration: 10
       })
       .mockResolvedValueOnce({

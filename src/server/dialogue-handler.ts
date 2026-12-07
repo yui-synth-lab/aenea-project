@@ -294,10 +294,10 @@ ${ragContext ? `\n### 知識ベースからの関連情報\n${ragContext}` : ''}
     const normalizeLabelLine = (line: string): string => {
       let s = line.trim();
       // Strip optional markdown list bullet or heading prefix
-      s = s.replace(/^(?:[-*•]\s+|#{1,6}\s+)/, '').trim();
+      s = s.replace(/^(?:[-+*•]\s+|\d+[.)]\s+|#{1,6}\s+)/, '').trim();
       // Strip bold/italic wrappers around the label (e.g., "**即座の反応:** text" or "**即座の反応**: text")
-      s = s.replace(/^(?:\*\*|__|\*)([^:*：_\n]+[：:])(?:\*\*|__|\*)/, '$1');
-      s = s.replace(/^(?:\*\*|__|\*)([^:*：_\n]+)(?:\*\*|__|\*)\s*([：:])/, '$1$2');
+      s = s.replace(/^(\*{1,3}|_{1,3})([^:*：_\n]+[：:])\1/, '$2');
+      s = s.replace(/^(\*{1,3}|_{1,3})([^:*：_\n]+)\1\s*([：:])/, '$2$3');
       return s;
     };
 
@@ -305,10 +305,10 @@ ${ragContext ? `\n### 知識ベースからの関連情報\n${ragContext}` : ''}
       field: 'immediate' | 'main' | 'newQuestion' | 'emotionalState';
       regex: RegExp;
     }> = [
-      { field: 'immediate', regex: /^(?:即座の反応|immediate[^:：]*)[：:](.*)$/i },
-      { field: 'main', regex: /^(?:応答本文|response[^:：]*)[：:](.*)$/i },
-      { field: 'newQuestion', regex: /^(?:新しい問い|new question[^:：]*)[：:](.*)$/i },
-      { field: 'emotionalState', regex: /^(?:感情状態|emotional[^:：]*)[：:](.*)$/i }
+      { field: 'immediate', regex: /^(?:即座の反応|immediate[^:：]*)\s*[：:](.*)$/i },
+      { field: 'main', regex: /^(?:応答本文|response[^:：]*)\s*[：:](.*)$/i },
+      { field: 'newQuestion', regex: /^(?:新しい問い|new question[^:：]*)\s*[：:](.*)$/i },
+      { field: 'emotionalState', regex: /^(?:感情状態|emotional[^:：]*)\s*[：:](.*)$/i }
     ];
 
     const sections: Record<'immediate' | 'main' | 'newQuestion' | 'emotionalState', string[]> = {
