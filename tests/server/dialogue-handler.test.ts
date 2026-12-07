@@ -149,5 +149,26 @@ describe('DialogueHandler Attitude Change Integration', () => {
 
     expect(response.isFallback).toBe(true);
     expect(response.fallbackReason).toBe('Upstream timeout');
+    expect(mockDb.saveDialogue).not.toHaveBeenCalled();
+  });
+
+  test('should flag empty AI response as fallback and skip DB persistence', async () => {
+    (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
+      label: 'neutral',
+      valence: 0,
+      arousal: 0.2,
+      significance: 0.1
+    });
+    mockAi.execute.mockResolvedValueOnce({
+      success: true,
+      content: '   ',
+      duration: 12
+    });
+
+    const response = await dialogueHandler.handleDialogue('空応答テスト');
+
+    expect(response.isFallback).toBe(true);
+    expect(response.fallbackReason).toBe('Empty AI response');
+    expect(mockDb.saveDialogue).not.toHaveBeenCalled();
   });
 });

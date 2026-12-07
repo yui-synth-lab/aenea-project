@@ -16,6 +16,8 @@ interface DialogueMessage {
   immediateReaction?: string;
   newQuestion?: string;
   emotionalState?: string;
+  isFallback?: boolean;
+  fallbackReason?: string;
 }
 
 interface DialogueModalProps {
@@ -29,11 +31,18 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     if (isOpen) {
-      // Load dialogue history when modal opens
+      if (!dialog.open) {
+        dialog.showModal();
+      }
       fetchDialogueHistory();
+    } else if (dialog.open) {
+      dialog.close();
     }
   }, [isOpen]);
 
@@ -102,6 +111,8 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
       if (response.ok) {
         const data = await response.json();
         if (data.dialogue) {
+          const isFallback = Boolean(data.dialogue.isFallback ?? data.isFallback);
+          const fallbackReason = data.dialogue.fallbackReason ?? data.fallbackReason;
           const aeneaMessage: DialogueMessage = {
             id: `${Date.now()}-aenea`,
             role: 'aenea',
@@ -110,9 +121,16 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
             systemClock: data.dialogue.systemClock,
             immediateReaction: data.dialogue.immediateReaction,
             newQuestion: data.dialogue.newQuestion,
-            emotionalState: data.dialogue.emotionalState
+            emotionalState: data.dialogue.emotionalState,
+            isFallback,
+            fallbackReason
           };
           setMessages(prev => [...prev, aeneaMessage]);
+          if (isFallback) {
+            setErrorMessage(
+              `フォールバック応答が表示されています（LLM 実応答ではありません${fallbackReason ? `: ${fallbackReason}` : ''}）`
+            );
+          }
         }
       } else {
         const detail = await response.text().catch(() => '');
@@ -138,40 +156,31 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
     }
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onWindowKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onWindowKeyDown);
-    return () => window.removeEventListener('keydown', onWindowKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   return (
     <>
-      <AnimatePresence>
-        <motion.div
-          className="modal-overlay"
-          onClick={onClose}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div
-            className="modal-container"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Dialogue with Aenea"
-            onClick={(e) => e.stopPropagation()}
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          >
+      <dialog
+        ref={dialogRef}
+        className="modal-dialog"
+        aria-label="Dialogue with Aenea"
+        onCancel={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) {
+            onClose();
+          }
+        }}
+      >
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              className="modal-container"
+              initial={{ scale: 0.96, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.96, opacity: 0, y: 12 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            >
           <div className="modal-header">
             <div>
               <h2><Brain size={24} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'middle' }} />Dialogue with Aenea</h2>
@@ -198,7 +207,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
               messages.map((msg, index) => (
                 <motion.div
                   key={msg.id}
-                  className={`message ${msg.role}`}
+                  className={`message ${msg.role}${msg.isFallback ? ' fallback' : ''}`}
                   initial={{ opacity: 0, x: msg.role === 'human' ? 20 : -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
@@ -206,6 +215,11 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
                   <div className="message-header">
                     <span className="message-role">
                       {msg.role === 'human' ? <><User size={14} style={{ display: 'inline', marginRight: '4px' }} />You</> : <><Brain size={14} style={{ display: 'inline', marginRight: '4px' }} />Aenea</>}
+                      {msg.isFallback && (
+                        <span className="fallback-badge" title={msg.fallbackReason || 'Fallback response'}>
+                          FALLBACK
+                        </span>
+                      )}
                     </span>
                     <span className="message-time">
                       {new Date(msg.timestamp).toLocaleTimeString()}
@@ -266,21 +280,45 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
               {isLoading ? 'Sending...' : 'Send'}
             </motion.button>
           </div>
-          </motion.div>
-        </motion.div>
-      </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </dialog>
 
       <style>{`
-        .modal-overlay {
-          position: fixed;
-          inset: 0;
+        .modal-dialog {
+          margin: auto;
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: inherit;
+          width: min(800px, calc(100vw - 32px));
+          max-width: 800px;
+          max-height: 90dvh;
+          overflow: visible;
+        }
+
+        .modal-dialog::backdrop {
           background: oklch(8% 0.02 252 / 0.8);
           backdrop-filter: blur(8px);
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          z-index: 1000;
-          padding: 16px;
+        }
+
+        .message.fallback {
+          border-color: var(--cyber-neon-yellow);
+          border-left-color: var(--cyber-neon-yellow);
+        }
+
+        .fallback-badge {
+          display: inline-block;
+          margin-left: 8px;
+          padding: 1px 6px;
+          font-family: var(--font-mono);
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          color: var(--cyber-neon-yellow);
+          border: 1px solid var(--cyber-neon-yellow);
+          background: oklch(87% 0.16 92 / 0.12);
         }
 
         .modal-container {

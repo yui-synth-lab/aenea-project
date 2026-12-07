@@ -33,7 +33,7 @@ export function initializeDialogueRoutes(db: DatabaseManager, consciousnessBacke
   dialogueHandler = new DialogueHandler(db, aiExecutor, consciousnessBackend);
 }
 
-export function createDialogueRoutes(): Router {
+export function createDialogueRoutes(handlerOverride?: DialogueHandler): Router {
   const router = Router();
 
   /**
@@ -52,7 +52,8 @@ export function createDialogueRoutes(): Router {
         });
       }
 
-      if (!dialogueHandler) {
+      const activeHandler = handlerOverride ?? dialogueHandler;
+      if (!activeHandler) {
         return res.status(500).json({
           success: false,
           error: 'Dialogue handler not initialized'
@@ -60,14 +61,17 @@ export function createDialogueRoutes(): Router {
       }
 
       // Process dialogue
-      const response = await dialogueHandler.handleDialogue(message);
+      const response = await activeHandler.handleDialogue(message);
 
       // Get current system clock for response (from DB)
-      const db = (dialogueHandler as any).db as DatabaseManager;
+      const db = (activeHandler as any).db as DatabaseManager;
       const currentSystemClock = db.getCurrentSystemClock();
+      const isFallback = Boolean(response.isFallback);
 
       res.json({
-        success: true,
+        success: !isFallback,
+        isFallback,
+        ...(response.fallbackReason ? { fallbackReason: response.fallbackReason } : {}),
         dialogue: {
           humanMessage: message,
           immediateReaction: response.immediate,
@@ -75,7 +79,9 @@ export function createDialogueRoutes(): Router {
           newQuestion: response.newQuestion,
           emotionalState: response.emotionalState,
           systemClock: currentSystemClock,
-          timestamp: Date.now()
+          timestamp: Date.now(),
+          isFallback,
+          ...(response.fallbackReason ? { fallbackReason: response.fallbackReason } : {})
         }
       });
     } catch (error: any) {

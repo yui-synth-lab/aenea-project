@@ -35,7 +35,7 @@ interface DialogueMemory {
   timestamp: number;
 }
 
-interface DialogueResponse {
+export interface DialogueResponse {
   immediate: string;      // 即座の反応（30-50文字）
   main: string;           // 応答本文（200-300文字）
   newQuestion: string | null;  // 新しい問い
@@ -123,6 +123,11 @@ export class DialogueHandler {
 
     // 5. 応答をパース
     const response = this.parseDialogueResponse(result.content || '');
+
+    if (response.isFallback) {
+      log.warn('DialogueHandler', `Dialogue response fell back (${response.fallbackReason}); skipping DB persistence`);
+      return response;
+    }
 
     // 6. DB保存（DBから最新のsystem_clockを取得して保存）
     const dialogueId = `dialogue_${Date.now()}`;
@@ -299,14 +304,26 @@ ${ragContext ? `\n### 知識ベースからの関連情報\n${ragContext}` : ''}
     }
 
     // フォールバック処理
-    if (!main && content.length > 0) {
+    const trimmedContent = content.trim();
+    if (!main && trimmedContent.length > 0) {
       // フォーマットされていない場合は全体を本文として使用
-      main = content;
+      main = trimmedContent;
+    }
+
+    if (!main) {
+      return {
+        immediate: immediate || '（静寂）',
+        main: '...思考継続中。',
+        newQuestion: newQuestion || null,
+        emotionalState: emotionalState || '探求中',
+        isFallback: true,
+        fallbackReason: 'Empty AI response'
+      };
     }
 
     return {
       immediate: immediate || '（静寂）',
-      main: main || '...思考継続中。',
+      main,
       newQuestion: newQuestion || null,
       emotionalState: emotionalState || '探求中'
     };

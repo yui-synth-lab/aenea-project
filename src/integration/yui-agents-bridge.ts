@@ -39,7 +39,7 @@ export interface InternalDialogueSession {
   category: string;
   timestamp: number;
   responses: YuiAgentResponse[];
-  status: 'active' | 'completed';
+  status: 'active' | 'completed' | 'degraded' | 'failed';
 }
 
 /**
@@ -159,7 +159,14 @@ export class YuiAgentsBridge {
     );
 
     session.responses = responses;
-    session.status = 'completed';
+    const fallbackCount = responses.filter(r => r.isFallback).length;
+    if (responses.length > 0 && fallbackCount === responses.length) {
+      session.status = 'failed';
+    } else if (fallbackCount > 0) {
+      session.status = 'degraded';
+    } else {
+      session.status = 'completed';
+    }
 
     return session;
   }
