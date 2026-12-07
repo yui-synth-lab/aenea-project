@@ -255,8 +255,8 @@ router.get('/diagnostics', (req, res) => {
       },
       configuration: {
         environment: process.env.NODE_ENV || 'development',
-        aiProvider: process.env.AI_PROVIDER || 'mock',
-        aiModel: process.env.AI_MODEL || 'mock-model'
+        aiProvider: process.env.AI_PROVIDER || (process.env.STRATA_MODEL ? 'strata' : process.env.AGENT_THEORIA_PROVIDER || 'unconfigured'),
+        aiModel: process.env.AI_MODEL || process.env.STRATA_MODEL || process.env.AGENT_THEORIA_MODEL || 'unconfigured'
       },
       connectivity: {
         // Add WebSocket status, database connectivity, etc.

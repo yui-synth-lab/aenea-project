@@ -173,8 +173,7 @@ export class CompilerStage {
 
   private extractInsights(thoughts: StructuredThought[], reflections: MutualReflection[]): string[] {
     const top = thoughts
-      .slice()
-      .sort((a, b) => ((b.philosophicalDepth ?? 0.5) + (b.creativity ?? 0.5)) - ((a.philosophicalDepth ?? 0.5) + (a.creativity ?? 0.5)))
+      .toSorted((a, b) => ((b.philosophicalDepth ?? 0.5) + (b.creativity ?? 0.5)) - ((a.philosophicalDepth ?? 0.5) + (a.creativity ?? 0.5)))
       .slice(0, 3)
       .map(t => t.reasoning);
     return top;

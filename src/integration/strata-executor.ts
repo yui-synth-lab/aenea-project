@@ -162,6 +162,7 @@ export class StrataExecutor {
 
     const controller = this.timeoutMs > 0 ? new AbortController() : undefined;
     const timer = controller ? setTimeout(() => controller.abort(), this.timeoutMs) : undefined;
+    timer?.unref?.();
 
     try {
       const response = await this.fetchImpl(url, {

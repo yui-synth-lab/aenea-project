@@ -130,4 +130,24 @@ describe('DialogueHandler Attitude Change Integration', () => {
     expect(response).toBeDefined();
     expect(response.main).toBe('テスト本文');
   });
+
+  test('should flag fallback response explicitly when AI execution fails', async () => {
+    (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
+      label: 'neutral',
+      valence: 0,
+      arousal: 0.2,
+      significance: 0.1
+    });
+    mockAi.execute.mockResolvedValueOnce({
+      success: false,
+      content: '',
+      duration: 10,
+      error: 'Upstream timeout'
+    });
+
+    const response = await dialogueHandler.handleDialogue('問いの行方は？');
+
+    expect(response.isFallback).toBe(true);
+    expect(response.fallbackReason).toBe('Upstream timeout');
+  });
 });
