@@ -291,6 +291,16 @@ ${ragContext ? `\n### 知識ベースからの関連情報\n${ragContext}` : ''}
       return current;
     };
 
+    const normalizeLabelLine = (line: string): string => {
+      let s = line.trim();
+      // Strip optional markdown list bullet or heading prefix
+      s = s.replace(/^(?:[-*•]\s+|#{1,6}\s+)/, '').trim();
+      // Strip bold/italic wrappers around the label (e.g., "**即座の反応:** text" or "**即座の反応**: text")
+      s = s.replace(/^(?:\*\*|__|\*)([^:*：_\n]+[：:])(?:\*\*|__|\*)/, '$1');
+      s = s.replace(/^(?:\*\*|__|\*)([^:*：_\n]+)(?:\*\*|__|\*)\s*([：:])/, '$1$2');
+      return s;
+    };
+
     const labelPatterns: Array<{
       field: 'immediate' | 'main' | 'newQuestion' | 'emotionalState';
       regex: RegExp;
@@ -313,11 +323,12 @@ ${ragContext ? `\n### 知識ベースからの関連情報\n${ragContext}` : ''}
 
     for (const rawLine of content.split(/\r?\n/)) {
       const trimmedLine = rawLine.trim();
+      const normalizedLine = normalizeLabelLine(rawLine);
       let matchedField: 'immediate' | 'main' | 'newQuestion' | 'emotionalState' | null = null;
       let remainder = '';
 
       for (const { field, regex } of labelPatterns) {
-        const m = trimmedLine.match(regex);
+        const m = normalizedLine.match(regex);
         if (m) {
           matchedField = field;
           remainder = m[1] ?? '';

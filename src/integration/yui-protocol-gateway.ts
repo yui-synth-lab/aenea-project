@@ -17,33 +17,43 @@ import { log } from '../platform/logger.js';
 import { createAIExecutor as createYuiAIExecutor } from '../../yui-protocol/dist/kernel/ai-executor-impl.js';
 import { withStrataProvider } from './strata-executor.js';
 
-const ALLOWED_PROVIDERS = new Set([
+export const ALLOWED_PROVIDERS = new Set([
   'openai',
   'gemini',
   'anthropic',
   'ollama',
-  'llama-cpp',
-  'llama-cpp-local',
+  'llamacpp',
+  'llamacpp-local',
   'gemini-cli',
   'strata',
   'mock'
 ]);
 
-function withProviderValidationAndProvenance<T extends (agentId: string, options?: any) => any>(
+export function withProviderValidationAndProvenance<T extends (agentId: string, options?: any) => any>(
   factory: T
 ): T {
   return ((agentId: string, options?: any) => {
-    const requestedProvider = options?.provider ? String(options.provider).trim() : undefined;
-    if (requestedProvider && !ALLOWED_PROVIDERS.has(requestedProvider)) {
+    const rawProvider =
+      options?.provider !== undefined
+        ? String(options.provider)
+        : process.env.DEFAULT_LLM_PROVIDER;
+    const normalizedProvider = rawProvider !== undefined ? rawProvider.trim() : undefined;
+
+    if (normalizedProvider !== undefined && (!normalizedProvider || !ALLOWED_PROVIDERS.has(normalizedProvider))) {
       throw new Error(
-        `Unsupported AI provider "${requestedProvider}". Allowed providers: ${Array.from(ALLOWED_PROVIDERS).join(', ')}`
+        `Unsupported AI provider "${rawProvider}". Allowed providers: ${Array.from(ALLOWED_PROVIDERS).join(', ')}`
       );
     }
 
-    const executor = factory(agentId, options);
+    const normalizedOptions =
+      normalizedProvider !== undefined
+        ? { ...options, provider: normalizedProvider }
+        : options;
+
+    const executor = factory(agentId, normalizedOptions);
     const ctorName = executor?.constructor?.name || '';
     const isMockExecutor =
-      requestedProvider === 'mock' ||
+      normalizedProvider === 'mock' ||
       ctorName.includes('Mock');
 
     if (isMockExecutor && executor && typeof executor.execute === 'function') {
