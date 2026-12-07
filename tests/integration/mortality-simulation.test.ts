@@ -142,7 +142,8 @@ describe('Mortality & Death Integration', () => {
         vitality: 0.95,
         phase: 'youth' as any,
         mode: 'B' as any,
-        createdAt: Date.now(),
+        // Ensure the test record sorts after the bootstrap record even within the same millisecond.
+        createdAt: Math.max(Date.now(), (databaseManager.getLatestMortalityState()?.created_at ?? 0) + 1),
         diedAt: null
       };
 
@@ -197,7 +198,7 @@ describe('Mortality & Death Integration', () => {
         lifespanMax: 3,
         currentCycle: 0,
         mode: 'A', // Force Mode A
-        createdAt: Date.now()
+        createdAt: Math.max(Date.now(), (databaseManager.getLatestMortalityState()?.created_at ?? 0) + 1)
       });
 
       (backend as any).lifespanManager = lifespan;
