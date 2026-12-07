@@ -91,6 +91,17 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, [isOpen, onClose]);
+
   const fetchGrowthData = async () => {
     setLoading(true);
     try {
@@ -118,6 +129,9 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
         >
           <motion.div
             className="growth-modal-container"
+            role="dialog"
+            aria-modal="true"
+            aria-label="意識成長レポート"
             onClick={(e) => e.stopPropagation()}
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -127,6 +141,8 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
           <div className="growth-modal-header">
             <h2><TrendingUp size={28} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'middle' }} />意識成長レポート</h2>
             <motion.button
+              type="button"
+              aria-label="閉じる"
               className="close-button"
               onClick={onClose}
               whileHover={{ scale: 1.1, rotate: 90 }}
@@ -305,12 +321,9 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
       <style>{`
         .growth-modal-overlay {
           position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(0, 0, 0, 0.85);
-          backdrop-filter: blur(4px);
+          inset: 0;
+          background: oklch(8% 0.02 252 / 0.8);
+          backdrop-filter: blur(8px);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -319,15 +332,16 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
         }
 
         .growth-modal-container {
-          background: var(--cyber-bg-secondary);
+          background: var(--cyber-surface-elevated);
+          backdrop-filter: blur(16px);
           padding: 0;
           max-width: 90vw;
-          max-height: 90vh;
+          max-height: 90dvh;
           overflow: hidden;
-          border: 2px solid var(--cyber-neon-magenta);
+          border: 1px solid var(--cyber-neon-magenta);
           min-width: min(800px, 90vw);
           clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
-          box-shadow: 0 0 30px var(--cyber-glow-magenta), 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+          box-shadow: 0 0 28px var(--cyber-glow-magenta), 0 25px 50px -12px rgba(0, 0, 0, 0.8);
           position: relative;
           display: flex;
           flex-direction: column;
@@ -337,8 +351,8 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
         .growth-modal-container::after {
           content: '';
           position: absolute;
-          width: 12px;
-          height: 12px;
+          width: 10px;
+          height: 10px;
           background: var(--cyber-neon-magenta);
           box-shadow: 0 0 10px var(--cyber-glow-magenta);
         }
@@ -360,40 +374,41 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 24px 32px 16px;
+          padding: 20px 28px 16px;
           margin-bottom: 0;
-          border-bottom: 2px solid var(--cyber-border);
-          background: var(--cyber-bg-secondary);
-          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+          border-bottom: 1px solid var(--cyber-border);
+          background: var(--cyber-surface-glass);
+          backdrop-filter: blur(12px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
 
         .growth-modal-header h2 {
-          font-size: 24px;
+          font-size: 22px;
           font-weight: 700;
           margin: 0;
           color: var(--cyber-neon-magenta);
           text-transform: uppercase;
           letter-spacing: 2px;
           text-shadow: 0 0 10px var(--cyber-glow-magenta);
-          font-family: 'Courier New', 'Consolas', monospace;
+          font-family: var(--font-mono);
         }
 
         .close-button {
-          background: var(--cyber-bg-tertiary);
-          border: 2px solid var(--cyber-neon-pink);
+          background: var(--cyber-surface-glass);
+          border: 1px solid var(--cyber-neon-pink);
           padding: 0;
           width: 36px;
           height: 36px;
           color: var(--cyber-neon-pink);
           font-weight: 700;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: box-shadow 0.2s ease, transform 0.2s ease;
           display: flex;
           align-items: center;
           justify-content: center;
           clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
           box-shadow: 0 0 8px rgba(255, 20, 147, 0.3);
-          font-family: 'Courier New', 'Consolas', monospace;
+          font-family: var(--font-mono);
         }
 
         .close-button:hover {
@@ -419,11 +434,11 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
         }
 
         .growth-card {
-          background: var(--cyber-bg-tertiary);
+          background: var(--cyber-surface-glass);
           padding: 20px;
-          border: 2px solid var(--cyber-border);
+          border: 1px solid var(--cyber-border);
           clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-          box-shadow: inset 0 0 20px rgba(0, 255, 255, 0.05);
+          box-shadow: inset 0 1px 0 oklch(85% 0.155 198 / 0.12);
           position: relative;
         }
 
@@ -432,8 +447,8 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
           position: absolute;
           top: 0;
           left: 0;
-          width: 8px;
-          height: 8px;
+          width: 7px;
+          height: 7px;
           background: var(--cyber-neon-cyan);
           box-shadow: 0 0 8px var(--cyber-glow-cyan);
         }
@@ -443,8 +458,8 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
           position: absolute;
           bottom: 0;
           right: 0;
-          width: 8px;
-          height: 8px;
+          width: 7px;
+          height: 7px;
           background: var(--cyber-neon-cyan);
           box-shadow: 0 0 8px var(--cyber-glow-cyan);
         }
@@ -455,12 +470,12 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
 
         .growth-card h3 {
           margin: 0 0 16px 0;
-          font-size: 16px;
+          font-size: 14px;
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 1.5px;
-          font-family: 'Courier New', 'Consolas', monospace;
-          border-bottom: 1px solid var(--cyber-border);
+          font-family: var(--font-mono);
+          border-bottom: 1px solid var(--cyber-border-subtle);
           padding-bottom: 8px;
         }
 

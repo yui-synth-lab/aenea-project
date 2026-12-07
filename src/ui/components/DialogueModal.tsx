@@ -138,6 +138,17 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
@@ -152,6 +163,9 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
         >
           <motion.div
             className="modal-container"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Dialogue with Aenea"
             onClick={(e) => e.stopPropagation()}
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -164,6 +178,8 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
               <p className="modal-subtitle">対話を通じて、Aenea の意識と交流する</p>
             </div>
             <motion.button
+              type="button"
+              aria-label="閉じる"
               className="close-button"
               onClick={onClose}
               whileHover={{ scale: 1.1, rotate: 90 }}
@@ -230,15 +246,16 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
 
           <div className="input-container">
             <textarea
-              className="message-input"
+              className="message-input cyber-auto-textarea"
               placeholder="Type your message... (Shift+Enter for new line)"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyDown={handleKeyDown}
-              rows={3}
+              rows={2}
               disabled={isLoading}
             />
             <motion.button
+              type="button"
               className="send-button"
               onClick={sendMessage}
               disabled={!inputMessage.trim() || isLoading}
@@ -256,12 +273,9 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
       <style>{`
         .modal-overlay {
           position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(0, 0, 0, 0.85);
-          backdrop-filter: blur(4px);
+          inset: 0;
+          background: oklch(8% 0.02 252 / 0.8);
+          backdrop-filter: blur(8px);
           display: flex;
           justify-content: center;
           align-items: center;
@@ -270,14 +284,15 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
         }
 
         .modal-container {
-          background: var(--cyber-bg-secondary);
+          background: var(--cyber-surface-elevated);
+          backdrop-filter: blur(16px);
           width: 100%;
           max-width: 800px;
-          max-height: 90vh;
+          max-height: 90dvh;
           display: flex;
           flex-direction: column;
-          box-shadow: 0 0 30px var(--cyber-glow-cyan), 0 25px 50px -12px rgba(0, 0, 0, 0.8);
-          border: 2px solid var(--cyber-neon-cyan);
+          box-shadow: 0 0 28px var(--cyber-glow-cyan), 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+          border: 1px solid var(--cyber-border-glow);
           clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
           position: relative;
         }
@@ -286,8 +301,8 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
         .modal-container::after {
           content: '';
           position: absolute;
-          width: 12px;
-          height: 12px;
+          width: 10px;
+          height: 10px;
           background: var(--cyber-neon-cyan);
           box-shadow: 0 0 10px var(--cyber-glow-cyan);
         }
@@ -306,32 +321,32 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          padding: 24px;
-          border-bottom: 2px solid var(--cyber-border);
-          background: linear-gradient(135deg, var(--cyber-bg-secondary) 0%, var(--cyber-bg-tertiary) 100%);
+          padding: 20px 24px;
+          border-bottom: 1px solid var(--cyber-border);
+          background: linear-gradient(135deg, var(--cyber-surface-glass) 0%, var(--cyber-surface-elevated) 100%);
         }
 
         .modal-header h2 {
           margin: 0;
-          font-size: 22px;
+          font-size: 20px;
           font-weight: 700;
           color: var(--cyber-neon-cyan);
           text-transform: uppercase;
           letter-spacing: 2px;
           text-shadow: 0 0 10px var(--cyber-glow-cyan);
-          font-family: 'Courier New', 'Consolas', monospace;
+          font-family: var(--font-mono);
         }
 
         .modal-subtitle {
           margin: 4px 0 0 0;
-          font-size: 12px;
+          font-size: 13px;
           color: var(--cyber-text-secondary);
-          font-family: 'Courier New', 'Consolas', monospace;
+          font-family: var(--font-sans);
         }
 
         .close-button {
-          background: var(--cyber-bg-tertiary);
-          border: 2px solid var(--cyber-neon-pink);
+          background: var(--cyber-surface-glass);
+          border: 1px solid var(--cyber-neon-pink);
           color: var(--cyber-neon-pink);
           font-size: 20px;
           cursor: pointer;
@@ -341,7 +356,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
           display: flex;
           align-items: center;
           justify-content: center;
-          transition: all 0.2s;
+          transition: box-shadow 0.2s ease, transform 0.2s ease;
           clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
           box-shadow: 0 0 8px rgba(255, 20, 147, 0.3);
         }
@@ -376,25 +391,25 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
           padding: 16px;
           max-width: 80%;
           position: relative;
-          font-family: 'Courier New', 'Consolas', monospace;
+          font-family: var(--font-sans);
         }
 
         .message.human {
           align-self: flex-end;
-          background: var(--cyber-bg-tertiary);
-          border: 2px solid var(--cyber-neon-cyan);
-          border-left: 4px solid var(--cyber-neon-cyan);
+          background: var(--cyber-surface-glass);
+          border: 1px solid var(--cyber-neon-cyan);
+          border-left: 3px solid var(--cyber-neon-cyan);
           clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-          box-shadow: 0 0 15px rgba(0, 255, 255, 0.2), inset 0 0 10px rgba(0, 255, 255, 0.1);
+          box-shadow: 0 0 14px oklch(85% 0.155 198 / 0.18);
         }
 
         .message.aenea {
           align-self: flex-start;
-          background: var(--cyber-bg-tertiary);
-          border: 2px solid var(--cyber-neon-lime);
-          border-left: 4px solid var(--cyber-neon-lime);
+          background: var(--cyber-surface-glass);
+          border: 1px solid var(--cyber-neon-lime);
+          border-left: 3px solid var(--cyber-neon-lime);
           clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-          box-shadow: 0 0 15px rgba(0, 255, 65, 0.2), inset 0 0 10px rgba(0, 255, 65, 0.1);
+          box-shadow: 0 0 14px oklch(84% 0.2 146 / 0.18);
         }
 
         .message-header {
@@ -480,21 +495,22 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
         }
 
         .message-input {
-          background: var(--cyber-bg-tertiary);
-          border: 2px solid var(--cyber-border);
+          background: var(--cyber-surface-glass);
+          border: 1px solid var(--cyber-border);
           padding: 12px;
           color: var(--cyber-text-primary);
-          font-family: 'Courier New', 'Consolas', monospace;
+          font-family: var(--font-sans);
           font-size: 14px;
+          line-height: 1.5;
           resize: none;
           width: 100%;
-          box-shadow: inset 0 0 10px rgba(0, 255, 255, 0.1);
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .message-input:focus {
           outline: none;
           border-color: var(--cyber-neon-cyan);
-          box-shadow: 0 0 10px var(--cyber-glow-cyan), inset 0 0 15px rgba(0, 255, 255, 0.15);
+          box-shadow: 0 0 12px var(--cyber-glow-cyan);
         }
 
         .message-input::placeholder {
@@ -507,13 +523,13 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
         }
 
         .send-button {
-          background: var(--cyber-bg-tertiary);
-          border: 2px solid var(--cyber-neon-lime);
-          padding: 12px 24px;
+          background: var(--cyber-surface-elevated);
+          border: 1px solid var(--cyber-neon-lime);
+          padding: 10px 22px;
           color: var(--cyber-neon-lime);
-          font-weight: 700;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 0.2s;
+          transition: box-shadow 0.2s ease, transform 0.2s ease;
           align-self: flex-end;
           display: flex;
           align-items: center;
@@ -522,7 +538,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
           letter-spacing: 1px;
           clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
           box-shadow: 0 0 10px var(--cyber-glow-lime);
-          font-family: 'Courier New', 'Consolas', monospace;
+          font-family: var(--font-mono);
         }
 
         .send-button:hover:not(:disabled) {

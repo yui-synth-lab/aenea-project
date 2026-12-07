@@ -1,30 +1,45 @@
 /**
- * Aenea Cyberpunk Theme Variables
+ * Aenea Cyberpunk Theme Variables (Modern Web Guidance 1.0 × Refined Cyber Telemetry)
  */
 
 :root {
-  /* Background Colors */
-  --cyber-bg-primary: #0a0e15;
-  --cyber-bg-secondary: rgba(15, 20, 25, 0.7);
-  --cyber-bg-tertiary: #1a1f2e;
+  color-scheme: dark;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', 'Cascadia Code', ui-monospace, 'Consolas', monospace;
+
+  /* Obsidian Canvas & Glass Surfaces (OKLCH) */
+  --cyber-bg-primary: oklch(14.5% 0.022 252);
+  --cyber-bg-secondary: oklch(18.5% 0.025 252 / 0.76);
+  --cyber-bg-tertiary: oklch(21.5% 0.028 252 / 0.9);
+  --cyber-surface-glass: oklch(18.5% 0.025 252 / 0.68);
+  --cyber-surface-elevated: oklch(23% 0.03 252 / 0.88);
 
   /* Border Colors */
-  --cyber-border: #1e2433;
+  --cyber-border: oklch(31% 0.035 245 / 0.72);
+  --cyber-border-subtle: oklch(34% 0.04 245 / 0.45);
+  --cyber-border-glow: oklch(84% 0.15 198 / 0.48);
 
-  /* Neon Colors */
-  --cyber-neon-cyan: #00ffff;
-  --cyber-neon-magenta: #ff00ff;
-  --cyber-neon-lime: #00ff41;
-  --cyber-neon-yellow: #ffff00;
-  --cyber-neon-pink: #ff1493;
+  /* Refined Neon Accents (high-clarity OKLCH) */
+  --cyber-neon-cyan: oklch(85% 0.155 198);
+  --cyber-neon-magenta: oklch(72% 0.24 334);
+  --cyber-neon-lime: oklch(84% 0.2 146);
+  --cyber-neon-yellow: oklch(87% 0.16 92);
+  --cyber-neon-pink: oklch(68% 0.23 356);
 
-  /* Text Colors */
-  --cyber-text-primary: #c4c4c4;
-  --cyber-text-secondary: #8b95a5;
-  --cyber-text-dim: #4a5568;
+  /* Legible Text Hierarchy */
+  --cyber-text-primary: oklch(91% 0.012 245);
+  --cyber-text-secondary: oklch(73% 0.022 248);
+  --cyber-text-dim: oklch(54% 0.025 250);
 
-  /* Glow Effects */
-  --cyber-glow-cyan: rgba(0, 255, 255, 0.3);
-  --cyber-glow-magenta: rgba(255, 0, 255, 0.3);
-  --cyber-glow-lime: rgba(0, 255, 65, 0.3);
+  /* Controlled Glow Effects */
+  --cyber-glow-cyan: oklch(85% 0.155 198 / 0.28);
+  --cyber-glow-magenta: oklch(72% 0.24 334 / 0.28);
+  --cyber-glow-lime: oklch(84% 0.2 146 / 0.28);
+
+  /* Focus Ring */
+  --cyber-focus-ring: 0 0 0 2px oklch(14.5% 0.022 252), 0 0 0 4px var(--cyber-neon-cyan);
+
+  accent-color: var(--cyber-neon-cyan);
 }
