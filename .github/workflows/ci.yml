@@ -53,5 +53,8 @@ jobs:
       - name: Type-check
         run: pnpm run typecheck
 
+      - name: Build UI
+        run: pnpm run build:ui
+
       - name: Test
         run: pnpm test --ci

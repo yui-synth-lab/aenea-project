@@ -61,8 +61,19 @@ router.post('/dialogue', async (req, res) => {
       questionCategory
     );
 
+    const fallbackCount = session.responses.filter(r => r.isFallback).length;
+    const isFailed = session.status === 'failed';
+    const isDegraded = session.status === 'degraded';
+    const message = isFailed
+      ? '5人のエージェントとの内部対話に失敗しました（全応答がフォールバックです）'
+      : isDegraded
+        ? '5人のエージェントとの内部対話が完了しました（一部フォールバック応答を含みます）'
+        : '5人のエージェントとの内部対話が完了しました';
+
     res.json({
-      success: true,
+      success: !isFailed,
+      degraded: isDegraded,
+      fallbackCount,
       session: {
         id: session.id,
         question: session.question,
@@ -74,10 +85,12 @@ router.post('/dialogue', async (req, res) => {
           agentName: r.agentName,
           content: r.content,
           timestamp: r.timestamp,
-          confidence: r.confidence
+          confidence: r.confidence,
+          isFallback: Boolean(r.isFallback),
+          ...(r.error ? { error: r.error } : {})
         }))
       },
-      message: '5人のエージェントとの内部対話が完了しました'
+      message
     });
   } catch (error) {
     console.error('Failed to start Yui dialogue:', error);

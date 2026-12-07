@@ -3,7 +3,7 @@
  * 意識成長レポート
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, X, Brain, Heart, Lightbulb, Moon as MoonIcon } from 'lucide-react';
 import { DPDScoreDisplay } from './DPDScoreDisplay.js';
@@ -84,23 +84,20 @@ const formatValue = (value: any): string => {
 export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => {
   const [growthData, setGrowthData] = useState<GrowthData | null>(null);
   const [loading, setLoading] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
     if (isOpen) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
       fetchGrowthData();
+    } else if (dialog.open) {
+      dialog.close();
     }
   }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onWindowKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onWindowKeyDown);
-    return () => window.removeEventListener('keydown', onWindowKeyDown);
-  }, [isOpen, onClose]);
 
   const fetchGrowthData = async () => {
     setLoading(true);
@@ -115,29 +112,31 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
     }
   };
 
-  if (!isOpen) return null;
-
   return (
     <>
-      <AnimatePresence>
-        <motion.div
-          className="growth-modal-overlay"
-          onClick={onClose}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div
-            className="growth-modal-container"
-            role="dialog"
-            aria-modal="true"
-            aria-label="意識成長レポート"
-            onClick={(e) => e.stopPropagation()}
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          >
+      <dialog
+        ref={dialogRef}
+        className="growth-modal-dialog"
+        aria-label="意識成長レポート"
+        onCancel={(e) => {
+          e.preventDefault();
+          onClose();
+        }}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) {
+            onClose();
+          }
+        }}
+      >
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              className="growth-modal-container"
+              initial={{ scale: 0.96, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.96, opacity: 0, y: 12 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            >
           <div className="growth-modal-header">
             <h2><TrendingUp size={28} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'middle' }} />意識成長レポート</h2>
             <motion.button
@@ -314,21 +313,26 @@ export const GrowthModal: React.FC<GrowthModalProps> = ({ isOpen, onClose }) => 
               </motion.div>
             </div>
           )}
-          </motion.div>
-        </motion.div>
-      </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </dialog>
 
       <style>{`
-        .growth-modal-overlay {
-          position: fixed;
-          inset: 0;
+        .growth-modal-dialog {
+          margin: auto;
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: inherit;
+          max-width: 90vw;
+          max-height: 90dvh;
+          overflow: visible;
+        }
+
+        .growth-modal-dialog::backdrop {
           background: oklch(8% 0.02 252 / 0.8);
           backdrop-filter: blur(8px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          padding: 16px;
         }
 
         .growth-modal-container {

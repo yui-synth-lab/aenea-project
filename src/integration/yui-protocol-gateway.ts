@@ -17,10 +17,70 @@ import { log } from '../platform/logger.js';
 import { createAIExecutor as createYuiAIExecutor } from '../../yui-protocol/dist/kernel/ai-executor-impl.js';
 import { withStrataProvider } from './strata-executor.js';
 
+export const ALLOWED_PROVIDERS = new Set([
+  'openai',
+  'gemini',
+  'anthropic',
+  'ollama',
+  'llamacpp',
+  'llamacpp-local',
+  'gemini-cli',
+  'strata',
+  'mock'
+]);
+
+export function withProviderValidationAndProvenance<T extends (agentId: string, options?: any) => any>(
+  factory: T
+): T {
+  return ((agentId: string, options?: any) => {
+    const rawProvider =
+      options?.provider !== undefined
+        ? String(options.provider)
+        : process.env.DEFAULT_LLM_PROVIDER;
+    const normalizedProvider = rawProvider !== undefined ? rawProvider.trim() : undefined;
+
+    if (normalizedProvider !== undefined && (!normalizedProvider || !ALLOWED_PROVIDERS.has(normalizedProvider))) {
+      throw new Error(
+        `Unsupported AI provider "${rawProvider}". Allowed providers: ${Array.from(ALLOWED_PROVIDERS).join(', ')}`
+      );
+    }
+
+    const normalizedOptions =
+      normalizedProvider !== undefined
+        ? { ...options, provider: normalizedProvider }
+        : options;
+
+    const executor = factory(agentId, normalizedOptions);
+    const ctorName = executor?.constructor?.name || '';
+    const isMockExecutor =
+      normalizedProvider === 'mock' ||
+      ctorName.includes('Mock');
+
+    if (isMockExecutor && executor && typeof executor.execute === 'function') {
+      executor.isMock = true;
+      const originalExecute = executor.execute.bind(executor);
+      executor.execute = async (...args: any[]) => {
+        const result = await originalExecute(...args);
+        if (result && typeof result === 'object') {
+          return {
+            ...result,
+            isMock: true
+          };
+        }
+        return result;
+      };
+    }
+
+    return executor;
+  }) as T;
+}
+
 // Re-export Yui Protocol's AIExecutor functionality (mirrors the legacy
 // src/server/ai-executor.ts public surface so downstream importers are unchanged),
-// extended with the Strata local LLM provider.
-export const createAIExecutor = withStrataProvider(createYuiAIExecutor);
+// extended with the Strata local LLM provider, strict provider validation, and mock provenance.
+export const createAIExecutor = withProviderValidationAndProvenance(
+  withStrataProvider(createYuiAIExecutor)
+);
 // @ts-ignore
 export { AIExecutor } from '../../yui-protocol/dist/kernel/ai-executor.js';
 
