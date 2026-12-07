@@ -135,7 +135,7 @@ export class YuiAgentsBridge {
   async startInternalDialogue(
     question: string,
     category: string,
-    aiExecutor: (agentId: string, prompt: string, systemPrompt: string) => Promise<{ success: boolean; content?: string; error?: string }>
+    aiExecutor: (agentId: string, prompt: string, systemPrompt: string) => Promise<{ success: boolean; content?: string; error?: string; isMock?: boolean }>
   ): Promise<InternalDialogueSession> {
     const sessionId = `dialogue_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
@@ -178,7 +178,7 @@ export class YuiAgentsBridge {
     agent: YuiAgentConfig,
     question: string,
     category: string,
-    aiExecutor: (agentId: string, prompt: string, systemPrompt: string) => Promise<{ success: boolean; content?: string; error?: string }>
+    aiExecutor: (agentId: string, prompt: string, systemPrompt: string) => Promise<{ success: boolean; content?: string; error?: string; isMock?: boolean }>
   ): Promise<YuiAgentResponse> {
     // Build system prompt with agent personality
     const systemPrompt = `あなたは「${agent.name}（${agent.furigana}）」として振る舞ってください。
@@ -212,6 +212,10 @@ ${question}
     try {
       const result = await aiExecutor(agent.id, userPrompt, systemPrompt);
       const trimmedContent = result.content?.trim();
+
+      if (result.isMock) {
+        throw new Error('Mock LLM executor (simulated response)');
+      }
 
       if (!result.success || !trimmedContent) {
         throw new Error(result.error || 'Agent response failed (empty content)');

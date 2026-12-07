@@ -17,10 +17,60 @@ import { log } from '../platform/logger.js';
 import { createAIExecutor as createYuiAIExecutor } from '../../yui-protocol/dist/kernel/ai-executor-impl.js';
 import { withStrataProvider } from './strata-executor.js';
 
+const ALLOWED_PROVIDERS = new Set([
+  'openai',
+  'gemini',
+  'anthropic',
+  'ollama',
+  'llama-cpp',
+  'llama-cpp-local',
+  'gemini-cli',
+  'strata',
+  'mock'
+]);
+
+function withProviderValidationAndProvenance<T extends (agentId: string, options?: any) => any>(
+  factory: T
+): T {
+  return ((agentId: string, options?: any) => {
+    const requestedProvider = options?.provider ? String(options.provider).trim() : undefined;
+    if (requestedProvider && !ALLOWED_PROVIDERS.has(requestedProvider)) {
+      throw new Error(
+        `Unsupported AI provider "${requestedProvider}". Allowed providers: ${Array.from(ALLOWED_PROVIDERS).join(', ')}`
+      );
+    }
+
+    const executor = factory(agentId, options);
+    const ctorName = executor?.constructor?.name || '';
+    const isMockExecutor =
+      requestedProvider === 'mock' ||
+      ctorName.includes('Mock');
+
+    if (isMockExecutor && executor && typeof executor.execute === 'function') {
+      executor.isMock = true;
+      const originalExecute = executor.execute.bind(executor);
+      executor.execute = async (...args: any[]) => {
+        const result = await originalExecute(...args);
+        if (result && typeof result === 'object') {
+          return {
+            ...result,
+            isMock: true
+          };
+        }
+        return result;
+      };
+    }
+
+    return executor;
+  }) as T;
+}
+
 // Re-export Yui Protocol's AIExecutor functionality (mirrors the legacy
 // src/server/ai-executor.ts public surface so downstream importers are unchanged),
-// extended with the Strata local LLM provider.
-export const createAIExecutor = withStrataProvider(createYuiAIExecutor);
+// extended with the Strata local LLM provider, strict provider validation, and mock provenance.
+export const createAIExecutor = withProviderValidationAndProvenance(
+  withStrataProvider(createYuiAIExecutor)
+);
 // @ts-ignore
 export { AIExecutor } from '../../yui-protocol/dist/kernel/ai-executor.js';
 

@@ -220,4 +220,87 @@ describe('DialogueHandler Attitude Change Integration', () => {
     expect(mockDb.saveDialogue).toHaveBeenCalledTimes(1);
     expect(mockDb.saveDialogueMemory).not.toHaveBeenCalled();
   });
+
+  test.each([
+    ['label only', '応答本文:'],
+    ['empty body before next label', '応答本文:\n感情状態: 静穏\n'],
+    ['quoted whitespace body', '応答本文: 「   」\n感情状態: 静穏']
+  ])('should reject structured output with empty body (%s) as fallback', async (_label, content) => {
+    (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
+      label: 'neutral',
+      valence: 0,
+      arousal: 0.2,
+      significance: 0.1
+    });
+    mockAi.execute.mockResolvedValueOnce({
+      success: true,
+      content,
+      duration: 10
+    });
+
+    const response = await dialogueHandler.handleDialogue('構造化テスト');
+    expect(response.isFallback).toBe(true);
+    expect(mockDb.saveDialogue).not.toHaveBeenCalled();
+  });
+
+  test('should accept valid structured response ending at EOF and plain text responses', async () => {
+    (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
+      label: 'neutral',
+      valence: 0,
+      arousal: 0.2,
+      significance: 0.1
+    });
+    mockAi.execute
+      .mockResolvedValueOnce({
+        success: true,
+        content: '即座の反応: なるほど\n応答本文: 正常な返事。',
+        duration: 10
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        content: '要約テスト',
+        duration: 5
+      });
+
+    const structured = await dialogueHandler.handleDialogue('末尾本文テスト');
+    expect(structured.isFallback).toBeUndefined();
+    expect(structured.immediate).toBe('なるほど');
+    expect(structured.main).toBe('正常な返事。');
+
+    mockAi.execute
+      .mockResolvedValueOnce({
+        success: true,
+        content: '純粋なプレーンテキストの返答です。',
+        duration: 10
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        content: '要約テスト2',
+        duration: 5
+      });
+
+    const plain = await dialogueHandler.handleDialogue('プレーンテスト');
+    expect(plain.isFallback).toBeUndefined();
+    expect(plain.main).toBe('純粋なプレーンテキストの返答です。');
+  });
+
+  test('should treat mock executor responses as fallback and skip DB persistence', async () => {
+    (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
+      label: 'neutral',
+      valence: 0,
+      arousal: 0.2,
+      significance: 0.1
+    });
+    mockAi.execute.mockResolvedValueOnce({
+      success: true,
+      content: 'Mock response for dialogue',
+      duration: 1,
+      isMock: true
+    } as any);
+
+    const response = await dialogueHandler.handleDialogue('モックテスト');
+    expect(response.isFallback).toBe(true);
+    expect(response.fallbackReason).toContain('Mock');
+    expect(mockDb.saveDialogue).not.toHaveBeenCalled();
+  });
 });

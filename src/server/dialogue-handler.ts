@@ -116,6 +116,11 @@ export class DialogueHandler {
 
     const result = await this.aiExecutor.execute(userPrompt, systemPrompt);
 
+    if ((result as any).isMock || (this.aiExecutor as any).isMock) {
+      log.warn('DialogueHandler', 'Mock LLM executor returned simulated response; flagging as fallback and skipping persistence');
+      return this.fallbackResponse(humanMessage, 'Mock LLM executor (simulated response)');
+    }
+
     if (!result.success) {
       log.error('DialogueHandler', 'AI execution failed: ' + result.error);
       return this.fallbackResponse(humanMessage, result.error || 'AI execution failed');
@@ -269,45 +274,80 @@ ${ragContext ? `\n### 知識ベースからの関連情報\n${ragContext}` : ''}
    * 応答のパース（改善版：引用符対応、複数行対応）
    */
   private parseDialogueResponse(content: string): DialogueResponse {
-    let immediate = '';
-    let main = '';
-    let newQuestion = '';
-    let emotionalState = '';
+    const stripOuterQuotes = (value: string): string => {
+      let current = value.trim();
+      const quotePairs: Array<[string, string]> = [
+        ['「', '」'],
+        ['『', '』'],
+        ['"', '"'],
+        ["'", "'"]
+      ];
+      for (const [open, close] of quotePairs) {
+        if (current.startsWith(open) && current.endsWith(close) && current.length >= 2) {
+          current = current.slice(open.length, current.length - close.length).trim();
+          break;
+        }
+      }
+      return current;
+    };
 
-    // パターンマッチング：各フィールドを抽出
-    // 即座の反応
-    const immediateMatch = content.match(/(?:即座の反応|immediate[^:：]*)[：:]\s*[「『"]?([^」』"\n]+)[」』"]?/i);
-    if (immediateMatch) {
-      immediate = immediateMatch[1].trim();
-    }
+    const labelPatterns: Array<{
+      field: 'immediate' | 'main' | 'newQuestion' | 'emotionalState';
+      regex: RegExp;
+    }> = [
+      { field: 'immediate', regex: /^(?:即座の反応|immediate[^:：]*)[：:](.*)$/i },
+      { field: 'main', regex: /^(?:応答本文|response[^:：]*)[：:](.*)$/i },
+      { field: 'newQuestion', regex: /^(?:新しい問い|new question[^:：]*)[：:](.*)$/i },
+      { field: 'emotionalState', regex: /^(?:感情状態|emotional[^:：]*)[：:](.*)$/i }
+    ];
 
-    // 応答本文（複数行対応）
-    const mainMatch = content.match(/(?:応答本文|response[^:：]*)[：:]\s*(.+?)(?=\n(?:新しい問い|感情状態|new question|emotional|$))/is);
-    if (mainMatch) {
-      main = mainMatch[1].trim().replace(/^[「『"]|[」』"]$/g, '');
-    }
+    const sections: Record<'immediate' | 'main' | 'newQuestion' | 'emotionalState', string[]> = {
+      immediate: [],
+      main: [],
+      newQuestion: [],
+      emotionalState: []
+    };
 
-    // 新しい問い（複数行対応）
-    const questionMatch = content.match(/(?:新しい問い|new question[^:：]*)[：:]\s*(.+?)(?=\n(?:感情状態|emotional|$))/is);
-    if (questionMatch) {
-      newQuestion = questionMatch[1].trim().replace(/^[「『"]|[」』"]$/g, '');
-      // "なし"や"null"の場合は null に変換
-      if (newQuestion.match(/^(なし|null|none|-)$/i)) {
-        newQuestion = '';
+    let hasStructuredMarkers = false;
+    let currentField: 'immediate' | 'main' | 'newQuestion' | 'emotionalState' | null = null;
+
+    for (const rawLine of content.split(/\r?\n/)) {
+      const trimmedLine = rawLine.trim();
+      let matchedField: 'immediate' | 'main' | 'newQuestion' | 'emotionalState' | null = null;
+      let remainder = '';
+
+      for (const { field, regex } of labelPatterns) {
+        const m = trimmedLine.match(regex);
+        if (m) {
+          matchedField = field;
+          remainder = m[1] ?? '';
+          break;
+        }
+      }
+
+      if (matchedField) {
+        hasStructuredMarkers = true;
+        currentField = matchedField;
+        if (remainder.trim().length > 0) {
+          sections[currentField].push(remainder.trim());
+        }
+      } else if (currentField) {
+        if (trimmedLine.length > 0 || sections[currentField].length > 0) {
+          sections[currentField].push(rawLine);
+        }
       }
     }
 
-    // 感情状態
-    const emotionalMatch = content.match(/(?:感情状態|emotional[^:：]*)[：:]\s*[「『"]?([^」』"\n]+)[」』"]?/i);
-    if (emotionalMatch) {
-      emotionalState = emotionalMatch[1].trim();
+    const immediate = stripOuterQuotes(sections.immediate.join('\n'));
+    let main = stripOuterQuotes(sections.main.join('\n'));
+    let newQuestion = stripOuterQuotes(sections.newQuestion.join('\n'));
+    if (newQuestion.match(/^(なし|null|none|-)$/i)) {
+      newQuestion = '';
     }
+    const emotionalState = stripOuterQuotes(sections.emotionalState.join('\n'));
 
     // フォールバック処理
     const trimmedContent = content.trim();
-    const hasStructuredMarkers = Boolean(
-      immediateMatch || mainMatch || questionMatch || emotionalMatch
-    );
 
     if (!main && hasStructuredMarkers) {
       return {
@@ -380,10 +420,10 @@ Aenea: ${aeneaResponse}
       );
 
       const trimmedSummary = result.content?.trim();
-      if (!result.success || !trimmedSummary) {
+      if (!result.success || (result as any).isMock || (this.aiExecutor as any).isMock || !trimmedSummary) {
         log.warn(
           'DialogueHandler',
-          `Memory summarization failed (${result.error || 'empty summary'}); skipping memory persistence`
+          `Memory summarization skipped (${(result as any).isMock || (this.aiExecutor as any).isMock ? 'mock executor' : result.error || 'empty summary'})`
         );
         return;
       }

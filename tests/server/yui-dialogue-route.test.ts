@@ -132,4 +132,28 @@ describe('YuiAgentsBridge & POST /api/yui/dialogue fallback handling', () => {
     expect(ok.json.fallbackCount).toBe(0);
     expect(ok.json.session.status).toBe('completed');
   });
+
+  test('POST /api/yui/dialogue marks all-mock responses as failed fallback session', async () => {
+    const bridge = new YuiAgentsBridge();
+    const mockOnlyBackend = {
+      startYuiAgentsDialogue: (q: string, c: string) =>
+        bridge.startInternalDialogue(q, c, async () => ({
+          success: true,
+          content: 'Mock response',
+          isMock: true
+        }))
+    } as unknown as ConsciousnessBackend;
+
+    initializeYuiDialogueRoute(mockOnlyBackend);
+    const app = express();
+    app.use(express.json());
+    app.use('/api/yui', yuiDialogueRouter);
+
+    const { status, json } = await postYuiDialogue(app, { question: 'モック5声テスト' });
+    expect(status).toBe(200);
+    expect(json.success).toBe(false);
+    expect(json.fallbackCount).toBe(5);
+    expect(json.session.status).toBe('failed');
+    expect(json.session.responses.every((r: any) => r.isFallback === true)).toBe(true);
+  });
 });

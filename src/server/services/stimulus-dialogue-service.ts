@@ -64,7 +64,8 @@ export class StimulusDialogueService {
         return {
           success: result.success,
           content: result.content,
-          error: result.error
+          error: result.error,
+          isMock: Boolean((result as any).isMock || (agent as any).isMock)
         };
       } catch (error) {
         return {
