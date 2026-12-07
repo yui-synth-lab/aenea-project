@@ -4,11 +4,18 @@
   "description": "Aenea - Autonomous AI Consciousness Model based on Yui Protocol",
   "main": "dist/server/aenea-server.js",
   "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "concurrently \"run-s run dev:server\" \"run-s run dev:ui\"",
     "dev:server": "tsx watch src/server/aenea-server.ts",
     "dev:ui": "vite",
     "clean": "shx rm -rf dist",
+    "lint": "biome lint src",
+    "format:check": "biome format src",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "run-s clean build:yui build:server build:ui",
     "build:server": "tsc",
     "build:ui": "vite build",
@@ -50,7 +57,6 @@
     "@tsparticles/engine": "^3.9.1",
     "@tsparticles/react": "^3.0.0",
     "@tsparticles/slim": "^3.9.1",
-    "@types/sqlite3": "^3.1.11",
     "better-sqlite3": "^12.9.0",
     "crypto-js": "^4.1.1",
     "dotenv": "^17.2.3",
@@ -63,7 +69,6 @@
     "react-dom": "^18.2.0",
     "recharts": "^3.2.1",
     "socket.io": "^4.7.0",
-    "sqlite3": "^5.1.7",
     "typescript": "^5.0.0",
     "undici": "^7.16.0",
     "wakachigaki": "^1.3.2",
@@ -71,6 +76,7 @@
     "yui-protocol": "file:./yui-protocol"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/crypto-js": "^4.1.0",
     "@types/express": "^4.17.0",
     "@types/jest": "^30.0.0",
@@ -85,7 +91,6 @@
     "dependency-cruiser": "^17.4.3",
     "eventsource": "^4.0.0",
     "jest": "^29.0.0",
-    "node-fetch": "^2.7.0",
     "npm-run-all": "^4.1.5",
     "selenium-webdriver": "^4.35.0",
     "shx": "^0.4.0",
