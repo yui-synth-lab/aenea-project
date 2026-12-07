@@ -198,8 +198,8 @@ export const ThoughtTimeline: React.FC<ThoughtTimelineProps> = ({
     const width = 800;
     const height = 400;
 
-    // Sort cycles by timestamp
-    const sortedCycles = [...filteredCycles].sort((a, b) => a.timestamp - b.timestamp);
+    // Sort cycles by timestamp (Modern Web Guidance: js/copying-array-methods)
+    const sortedCycles = filteredCycles.toSorted((a, b) => a.timestamp - b.timestamp);
 
     sortedCycles.forEach((cycle, index) => {
       // Calculate philosophical depth based on question importance and thought complexity

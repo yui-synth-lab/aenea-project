@@ -29,6 +29,8 @@ export interface YuiAgentResponse {
   content: string;
   timestamp: number;
   confidence?: number;
+  isFallback?: boolean;
+  error?: string;
 }
 
 export interface InternalDialogueSession {
@@ -212,18 +214,22 @@ ${question}
         agentName: agent.name,
         content: result.content,
         timestamp: Date.now(),
-        confidence: 0.8
+        confidence: 0.8,
+        isFallback: false
       };
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
       console.error(`Failed to get response from ${agent.name}:`, error);
 
-      // Fallback response based on agent personality
+      // Fallback response based on agent personality (explicitly flagged as fallback)
       return {
         agentId: agent.id,
         agentName: agent.name,
         content: this.getFallbackResponse(agent, question),
         timestamp: Date.now(),
-        confidence: 0.3
+        confidence: 0.3,
+        isFallback: true,
+        error: errorMessage
       };
     }
   }

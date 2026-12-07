@@ -414,7 +414,7 @@ export class DPDEngine {
     // Fallback to heuristic calculation
     const heuristicScore = this.calculateEmpathyScoreHeuristic(thoughts, reflections);
     const duration = Date.now() - startTime;
-    console.log(`[DPD-Evaluator] ✅ Empathy score (Heuristic): ${heuristicScore.toFixed(3)} (${duration}ms)`);
+    console.warn(`[DPD-Evaluator] ⚠️ Empathy score fell back to heuristic: ${heuristicScore.toFixed(3)} (${duration}ms)`);
     return heuristicScore;
   }
 
@@ -510,7 +510,7 @@ export class DPDEngine {
     // Fallback to heuristic calculation
     const heuristicScore = this.calculateCoherenceScoreHeuristic(thoughts);
     const duration = Date.now() - startTime;
-    console.log(`[DPD-Evaluator] ✅ Coherence score (Heuristic): ${heuristicScore.toFixed(3)} (${duration}ms)`);
+    console.warn(`[DPD-Evaluator] ⚠️ Coherence score fell back to heuristic: ${heuristicScore.toFixed(3)} (${duration}ms)`);
     return heuristicScore;
   }
 
@@ -612,7 +612,7 @@ export class DPDEngine {
     // Fallback to heuristic calculation
     const heuristicScore = this.calculateDissonanceScoreHeuristic(thoughts, reflections, auditorResult);
     const duration = Date.now() - startTime;
-    console.log(`[DPD-Evaluator] ✅ Dissonance score (Heuristic): ${heuristicScore.toFixed(3)} (${duration}ms)`);
+    console.warn(`[DPD-Evaluator] ⚠️ Dissonance score fell back to heuristic: ${heuristicScore.toFixed(3)} (${duration}ms)`);
     return heuristicScore;
   }
 

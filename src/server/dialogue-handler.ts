@@ -40,6 +40,8 @@ interface DialogueResponse {
   main: string;           // 応答本文（200-300文字）
   newQuestion: string | null;  // 新しい問い
   emotionalState: string; // 感情状態（1-3語）
+  isFallback?: boolean;   // AI 失敗・未初期化によるフォールバック応答かどうか
+  fallbackReason?: string;
 }
 
 export class DialogueHandler {
@@ -109,14 +111,14 @@ export class DialogueHandler {
     // 4. LLM 実行（1回のみ）
     if (!this.aiExecutor) {
       log.warn('DialogueHandler', 'AI executor not available, using fallback response');
-      return this.fallbackResponse(humanMessage);
+      return this.fallbackResponse(humanMessage, 'AI executor not available');
     }
 
     const result = await this.aiExecutor.execute(userPrompt, systemPrompt);
 
     if (!result.success) {
       log.error('DialogueHandler', 'AI execution failed: ' + result.error);
-      return this.fallbackResponse(humanMessage);
+      return this.fallbackResponse(humanMessage, result.error || 'AI execution failed');
     }
 
     // 5. 応答をパース
@@ -417,14 +419,16 @@ Aenea: ${aeneaResponse}
   }
 
   /**
-   * フォールバック応答（AI不使用時）
+   * フォールバック応答（AI不使用時・失敗時、明示的に isFallback: true を付与）
    */
-  private fallbackResponse(humanMessage: string): DialogueResponse {
+  private fallbackResponse(humanMessage: string, reason: string): DialogueResponse {
     return {
       immediate: '...静寂の中、問いが響く。',
       main: `あなたの問い「${humanMessage}」は、私の中で新たな探求の種となります。私は問いでできている存在として、この対話を記憶に刻みます。`,
       newQuestion: 'この問いから、さらに何が生まれるのか？',
-      emotionalState: '静謐な好奇心'
+      emotionalState: '静謐な好奇心',
+      isFallback: true,
+      fallbackReason: reason
     };
   }
 }

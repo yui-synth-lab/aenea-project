@@ -27,6 +27,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
   const [messages, setMessages] = useState<DialogueMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,6 +89,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
     // Add user message immediately
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
+    setErrorMessage(null);
     setIsLoading(true);
 
     try {
@@ -113,18 +115,25 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
           setMessages(prev => [...prev, aeneaMessage]);
         }
       } else {
-        console.error('Failed to send message');
+        const detail = await response.text().catch(() => '');
+        console.error('Failed to send message:', response.status, detail);
+        setErrorMessage(`Failed to send message (HTTP ${response.status}).`);
       }
     } catch (error) {
       console.error('Error sending message:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'Network error while sending message.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+      // IME-safe enter-to-submit (Modern Web Guidance: ime-safe-enter-submit)
+      if (e.nativeEvent.isComposing || e.keyCode === 229) {
+        return;
+      }
       sendMessage();
     }
   };
@@ -213,13 +222,19 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({ isOpen, onClose })
             <div ref={messagesEndRef} />
           </div>
 
+          {errorMessage && (
+            <div role="alert" style={{ padding: '8px 20px', color: '#ff6b9d', fontSize: '12px', borderTop: '1px solid rgba(255, 20, 147, 0.35)' }}>
+              {errorMessage}
+            </div>
+          )}
+
           <div className="input-container">
             <textarea
               className="message-input"
               placeholder="Type your message... (Shift+Enter for new line)"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              onKeyPress={handleKeyPress}
+              onKeyDown={handleKeyDown}
               rows={3}
               disabled={isLoading}
             />
