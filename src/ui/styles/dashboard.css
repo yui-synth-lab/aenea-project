@@ -5,10 +5,10 @@
 /* Mobile-first base styles */
 .dashboard {
   padding: 16px;
-  background: var(--cyber-bg-primary);
-  min-height: 100vh;
+  background: transparent;
+  min-height: 100dvh;
   color: var(--cyber-text-primary);
-  font-family: 'Courier New', 'Consolas', monospace;
+  font-family: var(--font-sans);
 }
 
 .dashboard-header {
@@ -32,37 +32,41 @@
 }
 
 .dashboard-header h2 {
-  font-size: 24px;
+  font-family: var(--font-mono);
+  font-size: 22px;
   font-weight: 700;
   margin: 0;
   color: var(--cyber-neon-cyan);
   text-transform: uppercase;
   letter-spacing: 3px;
-  text-shadow: 0 0 10px var(--cyber-glow-cyan);
+  text-shadow: 0 0 12px var(--cyber-glow-cyan);
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .dialogue-button,
 .growth-button {
-  border: 2px solid var(--cyber-neon-cyan);
-  background: var(--cyber-bg-secondary);
+  border: 1px solid var(--cyber-neon-cyan);
+  background: var(--cyber-surface-glass);
+  backdrop-filter: blur(10px);
   padding: 8px 16px;
   color: var(--cyber-neon-cyan);
+  font-family: var(--font-mono);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  font-size: 14px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  font-size: 13px;
+  letter-spacing: 0.5px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   position: relative;
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  box-shadow: 0 0 10px var(--cyber-glow-cyan);
+  box-shadow: 0 0 12px var(--cyber-glow-cyan);
 }
 
 .dialogue-button::before,
@@ -120,12 +124,14 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  font-weight: 700;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 1px;
-  border: 2px solid;
-  background: var(--cyber-bg-secondary);
+  border: 1px solid;
+  background: var(--cyber-surface-glass);
+  backdrop-filter: blur(8px);
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   transition: all 0.2s;
 }
@@ -268,12 +274,15 @@
 }
 
 .dashboard-card {
-  background: var(--cyber-bg-secondary);
+  background: var(--cyber-surface-glass);
+  backdrop-filter: blur(12px);
   padding: 24px;
-  border: 2px solid var(--cyber-border);
+  border: 1px solid var(--cyber-border);
   position: relative;
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-  box-shadow: inset 0 0 20px rgba(0, 255, 255, 0.05);
+  box-shadow:
+    0 10px 28px oklch(5% 0.02 252 / 0.42),
+    inset 0 1px 0 oklch(85% 0.155 198 / 0.12);
 }
 
 .dashboard-card::before {
@@ -281,8 +290,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   background: var(--cyber-neon-cyan);
   box-shadow: 0 0 8px var(--cyber-glow-cyan);
 }
@@ -292,27 +301,30 @@
   position: absolute;
   bottom: 0;
   right: 0;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   background: var(--cyber-neon-cyan);
   box-shadow: 0 0 8px var(--cyber-glow-cyan);
 }
 
 .dashboard-card h3 {
-  font-size: 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
   font-weight: 700;
   margin: 0 0 16px 0;
   color: var(--cyber-neon-cyan);
   text-transform: uppercase;
   letter-spacing: 2px;
-  border-bottom: 1px solid var(--cyber-border);
+  border-bottom: 1px solid var(--cyber-border-subtle);
   padding-bottom: 8px;
 }
 
 .consciousness-control {
-  background: linear-gradient(135deg, var(--cyber-bg-secondary) 0%, var(--cyber-bg-tertiary) 100%);
-  border-color: var(--cyber-neon-cyan);
-  box-shadow: 0 0 15px var(--cyber-glow-cyan), inset 0 0 15px rgba(0, 255, 255, 0.1);
+  background: linear-gradient(135deg, var(--cyber-surface-glass) 0%, var(--cyber-surface-elevated) 100%);
+  border-color: var(--cyber-border-glow);
+  box-shadow:
+    0 0 18px var(--cyber-glow-cyan),
+    inset 0 1px 0 oklch(85% 0.155 198 / 0.2);
 }
 
 /* Row wrapper containing status + buttons */
@@ -343,15 +355,16 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: var(--cyber-bg-tertiary);
-  border: 2px solid var(--cyber-neon-cyan);
+  background: var(--cyber-surface-elevated);
+  border: 1px solid var(--cyber-neon-cyan);
   padding: 8px 16px;
   min-height: 40px;
   color: var(--cyber-neon-cyan);
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 13px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  font-size: 12px;
   flex: 1;
   text-transform: uppercase;
   letter-spacing: 1px;
