@@ -211,15 +211,16 @@ ${question}
 
     try {
       const result = await aiExecutor(agent.id, userPrompt, systemPrompt);
+      const trimmedContent = result.content?.trim();
 
-      if (!result.success || !result.content) {
-        throw new Error(result.error || 'Agent response failed');
+      if (!result.success || !trimmedContent) {
+        throw new Error(result.error || 'Agent response failed (empty content)');
       }
 
       return {
         agentId: agent.id,
         agentName: agent.name,
-        content: result.content,
+        content: trimmedContent,
         timestamp: Date.now(),
         confidence: 0.8,
         isFallback: false

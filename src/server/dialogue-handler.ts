@@ -305,8 +305,23 @@ ${ragContext ? `\n### 知識ベースからの関連情報\n${ragContext}` : ''}
 
     // フォールバック処理
     const trimmedContent = content.trim();
+    const hasStructuredMarkers = Boolean(
+      immediateMatch || mainMatch || questionMatch || emotionalMatch
+    );
+
+    if (!main && hasStructuredMarkers) {
+      return {
+        immediate: immediate || '（静寂）',
+        main: '...思考継続中。',
+        newQuestion: newQuestion || null,
+        emotionalState: emotionalState || '探求中',
+        isFallback: true,
+        fallbackReason: 'Missing response body in structured output'
+      };
+    }
+
     if (!main && trimmedContent.length > 0) {
-      // フォーマットされていない場合は全体を本文として使用
+      // フォーマットされていない純粋なプレーンテキストの場合は全体を本文として使用
       main = trimmedContent;
     }
 
@@ -364,7 +379,16 @@ Aenea: ${aeneaResponse}
         'You are a memory summarizer. Extract the essence of the dialogue in 50-100 characters. Always respond in Japanese.'
       );
 
-      const memorySummary = result.content?.trim() || `${humanMessage.substring(0, 50)}について対話`;
+      const trimmedSummary = result.content?.trim();
+      if (!result.success || !trimmedSummary) {
+        log.warn(
+          'DialogueHandler',
+          `Memory summarization failed (${result.error || 'empty summary'}); skipping memory persistence`
+        );
+        return;
+      }
+
+      const memorySummary = trimmedSummary;
 
       // トピック抽出（簡易版）
       const topics = this.extractTopics(humanMessage, aeneaResponse);

@@ -171,4 +171,53 @@ describe('DialogueHandler Attitude Change Integration', () => {
     expect(response.fallbackReason).toBe('Empty AI response');
     expect(mockDb.saveDialogue).not.toHaveBeenCalled();
   });
+
+  test('should flag structured response missing body as fallback and skip DB persistence', async () => {
+    (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
+      label: 'neutral',
+      valence: 0,
+      arousal: 0.2,
+      significance: 0.1
+    });
+    mockAi.execute.mockResolvedValueOnce({
+      success: true,
+      content: '即座の反応: なるほど。\n感情状態: 静穏',
+      duration: 15
+    });
+
+    const response = await dialogueHandler.handleDialogue('構造化本文欠落テスト');
+
+    expect(response.isFallback).toBe(true);
+    expect(response.fallbackReason).toBe('Missing response body in structured output');
+    expect(mockDb.saveDialogue).not.toHaveBeenCalled();
+  });
+
+  test('should NOT persist failed LLM output as dialogue memory when summarization fails', async () => {
+    (analyzeDialogueSentiment as jest.Mock).mockReturnValue({
+      label: 'neutral',
+      valence: 0,
+      arousal: 0.2,
+      significance: 0.1
+    });
+    mockAi.execute
+      .mockResolvedValueOnce({
+        success: true,
+        content: '即座の反応: いいですね\n応答本文: しっかりとした応答本文です。\n感情状態: 穏やか',
+        duration: 20
+      })
+      .mockResolvedValueOnce({
+        success: false,
+        content: 'ERROR_RATE_LIMIT_EXCEEDED',
+        error: 'Rate limit exceeded',
+        duration: 5
+      });
+
+    const response = await dialogueHandler.handleDialogue('要約失敗テスト');
+    // Allow async summarizeAndSaveMemory microtask to settle
+    await new Promise(resolve => setImmediate(resolve));
+
+    expect(response.isFallback).toBeUndefined();
+    expect(mockDb.saveDialogue).toHaveBeenCalledTimes(1);
+    expect(mockDb.saveDialogueMemory).not.toHaveBeenCalled();
+  });
 });

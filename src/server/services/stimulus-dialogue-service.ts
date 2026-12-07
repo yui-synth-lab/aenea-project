@@ -76,17 +76,26 @@ export class StimulusDialogueService {
     };
 
     const session = await this.ctx.yuiAgentsBridge.startInternalDialogue(question, category, aiExecutor);
+    const fallbackCount = session.responses.filter(r => r.isFallback).length;
 
-    // Emit event for UI
+    // Emit event for UI (including status/fallback metadata)
     this.ctx.emit('yuiDialogueCompleted', {
       sessionId: session.id,
       question: session.question,
       category: session.category,
+      status: session.status,
       agentCount: session.responses.length,
+      fallbackCount,
+      failed: session.status === 'failed',
+      degraded: session.status === 'degraded',
       timestamp: session.timestamp
     });
 
-    log.info('YuiDialogue', `Internal dialogue completed with ${session.responses.length} agent responses`);
+    if (session.status === 'failed' || session.status === 'degraded') {
+      log.warn('YuiDialogue', `Internal dialogue finished with status=${session.status} (fallbacks=${fallbackCount}/${session.responses.length})`);
+    } else {
+      log.info('YuiDialogue', `Internal dialogue completed with ${session.responses.length} agent responses`);
+    }
 
     return session;
   }
