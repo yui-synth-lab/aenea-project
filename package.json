@@ -9,7 +9,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "concurrently \"run-s run dev:server\" \"run-s run dev:ui\"",
+    "dev": "concurrently --kill-others-on-fail \"pnpm run dev:server\" \"pnpm run dev:ui\"",
     "dev:server": "tsx watch src/server/aenea-server.ts",
     "dev:ui": "vite",
     "clean": "shx rm -rf dist",

@@ -27,7 +27,12 @@ src/
 ## 🛠️ Development Workflow
 
 ```bash
-pnpm install          # Setup dependencies
+git submodule update --init --recursive
+# Use Node.js 24 and pnpm 10.28.2, as in CI.
+pnpm install --frozen-lockfile
+(cd yui-protocol && pnpm install --frozen-lockfile)
+pnpm run build:yui
+# Copy .env.example to .env for first-time setup; configure provider and PORT=3001.
 pnpm run dev          # Start consciousness backend + UI
 pnpm test             # Run test suite (Boundary analysis focus)
 pnpm run build        # Production build

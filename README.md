@@ -138,23 +138,35 @@ aenea-project/
 ### 必要環境
 - Node.js 24
 - pnpm 10.28.2
-- AI API キー (Gemini 等)
+- 使用する AI プロバイダーの API キー、またはローカル LLM
 
-依存関係のインストールには、CI と同じ pnpm と `pnpm-lock.yaml` を使用します。
+依存関係のインストールには、CI と同じ Node.js 24 系・pnpm 10.28.2 と、ルートおよび Yui Protocol の `pnpm-lock.yaml` を使用します。`npm install` は不要です。pnpm のバージョンは `pnpm --version` で確認してください。
 
 ### インストールと起動
 ```bash
 git clone --recurse-submodules https://github.com/yui-synth-lab/aenea-project.git
 cd aenea-project
 pnpm install --frozen-lockfile
-(cd yui-protocol && pnpm install --no-frozen-lockfile)
+(cd yui-protocol && pnpm install --frozen-lockfile)
 pnpm run build:yui
 cp .env.example .env     # APIキーを設定
 ```
 
-すでにクローン済みの場合は、依存関係をインストールする前に `git submodule update --init --recursive` でサブモジュールを取得してください。Yui Protocol のロックファイルは上流のマニフェストとずれているため、CI と同じくサブモジュール内では `--no-frozen-lockfile` を指定します。
+すでにクローン済みの場合は、依存関係をインストールする前に `git submodule update --init --recursive` でサブモジュールを取得してください。サブモジュールのロックファイルも同期済みのため、CI と同様に両方で `--frozen-lockfile` を指定します。失敗した場合はロックを生成し直さず、Node.js・pnpm のバージョンとサブモジュールの取得状態を確認してください。
 
-リポジトリのルートから別々のターミナルで API サーバー（`pnpm run dev:server`）と UI（`pnpm run dev:ui`）を起動します。ブラウザーで <http://localhost:3000> を開いてください。
+`.env` の AI プロバイダー設定を利用環境に合わせ、開発時は `PORT=3001`（`.env.example` の既定値）を維持してください。リポジトリのルートで `pnpm run dev` を実行すると、API サーバーと UI が起動します。別々のターミナルで `pnpm run dev:server` と `pnpm run dev:ui` を実行しても構いません。ブラウザーで <http://localhost:3000> を開いてください（API は <http://localhost:3001/api/health>）。3000・3001 番ポートが使用中の場合は、既存のサービスと競合しないように解放してから起動してください。
+
+### CI と同じ検証
+
+上記の依存導入と Yui Protocol のビルドが完了した状態で、ルートから次を実行できます。
+
+```bash
+pnpm run depcruise
+pnpm run lint
+pnpm run typecheck
+pnpm run build:ui
+pnpm test --ci
+```
 
 ### ローカル LLM: Strata
 [Strata](https://github.com/Niko1221/Strata) を使うと、Qwen / DeepSeek を手元のマシンで動かして Aenea の思考エンジンにできます（API キー不要）。
