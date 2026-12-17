@@ -175,27 +175,24 @@ export class StimulusDialogueService {
   /**
    * Get observable response for a thought cycle
    */
-  async getObservableResponse(cycleId: string): Promise<any | null> {
-    // TODO: Implement observable response retrieval from database
-    log.info('Consciousness', `🔍 Retrieving observable response for cycle: ${cycleId}`);
-    return null;
+  async getObservableResponse(cycleId: string): Promise<{ status: 'not_implemented' }> {
+    log.info('Consciousness', `Observable response retrieval is not implemented (cycle: ${cycleId})`);
+    return { status: 'not_implemented' };
   }
 
   /**
    * Get dialogue history (interactions with humans)
    */
-  async getDialogueHistory(limit: number = 20, offset: number = 0): Promise<any[]> {
-    // TODO: Implement dialogue history retrieval from database
-    log.info('Consciousness', `📚 Retrieving dialogue history (limit: ${limit}, offset: ${offset})`);
-    return [];
+  async getDialogueHistory(limit: number = 20, offset: number = 0): Promise<{ status: 'not_implemented' }> {
+    log.info('Consciousness', `Stimulus dialogue history retrieval is not implemented (limit: ${limit}, offset: ${offset})`);
+    return { status: 'not_implemented' };
   }
 
   /**
    * Get latest observable response
    */
-  async getLatestObservableResponse(): Promise<any | null> {
-    // TODO: Implement latest response retrieval from database
-    log.info('Consciousness', `🔍 Retrieving latest observable response`);
-    return null;
+  async getLatestObservableResponse(): Promise<{ status: 'not_implemented' }> {
+    log.info('Consciousness', `Latest observable response retrieval is not implemented`);
+    return { status: 'not_implemented' };
   }
 }

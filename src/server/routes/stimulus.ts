@@ -58,18 +58,12 @@ export function createStimulusRoutes(consciousnessBackend: Pick<ConsciousnessBac
     try {
       const { cycleId } = req.params;
 
-      const observableResponse = await consciousnessBackend.getObservableResponse(cycleId);
+      const result = await consciousnessBackend.getObservableResponse(cycleId);
 
-      if (!observableResponse) {
-        return res.status(404).json({
-          error: 'Not found',
-          message: 'Observable response not found for this cycle ID'
-        });
-      }
-
-      res.json({
-        success: true,
-        response: observableResponse
+      res.status(501).json({
+        success: false,
+        status: result.status,
+        message: '観測可能な応答の取得は未実装です。'
       });
     } catch (error: any) {
       console.error('Response retrieval error:', error);
@@ -89,14 +83,12 @@ export function createStimulusRoutes(consciousnessBackend: Pick<ConsciousnessBac
       const limit = parseInt(req.query.limit as string) || 20;
       const offset = parseInt(req.query.offset as string) || 0;
 
-      const history = await consciousnessBackend.getDialogueHistory(limit, offset);
+      const result = await consciousnessBackend.getDialogueHistory(limit, offset);
 
-      res.json({
-        success: true,
-        history,
-        count: history.length,
-        limit,
-        offset
+      res.status(501).json({
+        success: false,
+        status: result.status,
+        message: '刺激対話履歴の取得は未実装です。'
       });
     } catch (error: any) {
       console.error('History retrieval error:', error);
@@ -111,20 +103,14 @@ export function createStimulusRoutes(consciousnessBackend: Pick<ConsciousnessBac
    * GET /api/dialogue/latest
    * Get latest observable response (for polling)
    */
-  router.get('/dialogue/latest', async (req: Request, res: Response) => {
+  router.get('/dialogue/latest', async (_req: Request, res: Response) => {
     try {
-      const latest = await consciousnessBackend.getLatestObservableResponse();
+      const result = await consciousnessBackend.getLatestObservableResponse();
 
-      if (!latest) {
-        return res.status(404).json({
-          error: 'Not found',
-          message: 'No observable responses yet'
-        });
-      }
-
-      res.json({
-        success: true,
-        response: latest
+      res.status(501).json({
+        success: false,
+        status: result.status,
+        message: '最新の観測可能な応答の取得は未実装です。'
       });
     } catch (error: any) {
       console.error('Latest response retrieval error:', error);
