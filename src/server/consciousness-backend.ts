@@ -561,21 +561,21 @@ class ConsciousnessBackend extends EventEmitter {
   /**
    * Get observable response for a thought cycle
    */
-  async getObservableResponse(cycleId: string): Promise<any | null> {
+  async getObservableResponse(cycleId: string) {
     return this.stimulusDialogueService.getObservableResponse(cycleId);
   }
 
   /**
    * Get dialogue history (interactions with humans)
    */
-  async getDialogueHistory(limit: number = 20, offset: number = 0): Promise<any[]> {
+  async getDialogueHistory(limit: number = 20, offset: number = 0) {
     return this.stimulusDialogueService.getDialogueHistory(limit, offset);
   }
 
   /**
    * Get latest observable response
    */
-  async getLatestObservableResponse(): Promise<any | null> {
+  async getLatestObservableResponse() {
     return this.stimulusDialogueService.getLatestObservableResponse();
   }
 

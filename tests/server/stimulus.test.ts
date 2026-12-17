@@ -5,9 +5,9 @@ import { createStimulusRoutes } from '../../src/server/routes/stimulus.js';
 import { StimulusDialogueService } from '../../src/server/services/stimulus-dialogue-service.js';
 import type { ConsciousnessInternals } from '../../src/server/services/consciousness-internals.js';
 
-describe('POST /api/stimulus', () => {
+describe('Stimulus API routes', () => {
   let server: Server;
-  let url: string;
+  let baseUrl: string;
 
   beforeAll(async () => {
     const service = new StimulusDialogueService({} as ConsciousnessInternals);
@@ -20,7 +20,7 @@ describe('POST /api/stimulus', () => {
       server.listen(0, '127.0.0.1', resolve);
     });
     const { port } = server.address() as AddressInfo;
-    url = `http://127.0.0.1:${port}/api/stimulus`;
+    baseUrl = `http://127.0.0.1:${port}/api`;
   });
 
   afterAll(async () => {
@@ -30,7 +30,7 @@ describe('POST /api/stimulus', () => {
   });
 
   async function submit(body: object) {
-    return fetch(url, {
+    return fetch(`${baseUrl}/stimulus`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -55,6 +55,39 @@ describe('POST /api/stimulus', () => {
     expect(await response.json()).toEqual({
       error: 'Invalid request',
       message: 'Content is required and must be a string'
+    });
+  });
+
+  it('reports unimplemented for GET /api/response/:cycleId', async () => {
+    const response = await fetch(`${baseUrl}/response/cycle-123`);
+
+    expect(response.status).toBe(501);
+    expect(await response.json()).toEqual({
+      success: false,
+      status: 'not_implemented',
+      message: '観測可能な応答の取得は未実装です。'
+    });
+  });
+
+  it('reports unimplemented for GET /api/dialogue/history on stimulus router', async () => {
+    const response = await fetch(`${baseUrl}/dialogue/history?limit=10&offset=0`);
+
+    expect(response.status).toBe(501);
+    expect(await response.json()).toEqual({
+      success: false,
+      status: 'not_implemented',
+      message: '刺激対話履歴の取得は未実装です。'
+    });
+  });
+
+  it('reports unimplemented for GET /api/dialogue/latest', async () => {
+    const response = await fetch(`${baseUrl}/dialogue/latest`);
+
+    expect(response.status).toBe(501);
+    expect(await response.json()).toEqual({
+      success: false,
+      status: 'not_implemented',
+      message: '最新の観測可能な応答の取得は未実装です。'
     });
   });
 });
