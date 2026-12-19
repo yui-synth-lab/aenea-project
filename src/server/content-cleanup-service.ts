@@ -3,6 +3,20 @@
  * Cleans and sanitizes content before database storage
  */
 
+/**
+ * Remove leading cleanup prompt headers (e.g. "クリーンアップされた要約（150字以内）：")
+ * while leaving ordinary prose untouched.
+ */
+export function stripCleanupHeader(text: string, kind: '要約' | '信念'): string {
+  if (!text) return text;
+  const trimmed = text.trim();
+  const headerRe = kind === '要約'
+    ? /^(?:[-*•]\s*)?(?:\*\*)?\s*クリーンアップされた要約(?:\s*[（(][^）)\n]*[）)])?\s*(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*/
+    : /^(?:[-*•]\s*)?(?:\*\*)?\s*クリーンアップされた信念(?:\s*[（(][^）)\n]*[）)])?\s*(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*/;
+  const match = trimmed.match(headerRe);
+  return match ? trimmed.slice(match[0].length).trim() : trimmed;
+}
+
 export class ContentCleanupService {
   constructor(private aiExecutor?: any) {}
 
@@ -37,9 +51,7 @@ ${content}
 
       if (result.success && result.content) {
         const cleaned = result.content.trim();
-        // Extract the summary part after "クリーンアップされた要約:" if present
-        const match = cleaned.match(/クリーンアップされた要約[:：]\s*(.+)/s);
-        return match ? match[1].trim() : cleaned;
+        return stripCleanupHeader(cleaned, '要約');
       }
 
       return content; // Fallback to original if cleaning fails
@@ -80,9 +92,7 @@ ${content}
 
       if (result.success && result.content) {
         const cleaned = result.content.trim();
-        // Extract the belief part after "クリーンアップされた信念:" if present
-        const match = cleaned.match(/クリーンアップされた信念[:：]\s*(.+)/s);
-        const extractedBelief = match ? match[1].trim() : cleaned;
+        const extractedBelief = stripCleanupHeader(cleaned, '信念');
         // Enforce 300 character limit
         return extractedBelief.substring(0, 300);
       }
