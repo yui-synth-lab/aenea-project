@@ -14,6 +14,7 @@ export interface SignificantThoughtRecord {
   id: string;
   thought_content: string;
   confidence: number;
+  confidence_source?: 'ai' | 'heuristic' | 'unknown';
   significance_score: number;
   agent_id: string | null;
   category: string | null;

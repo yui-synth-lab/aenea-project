@@ -687,6 +687,10 @@ export class ThoughtPipeline {
           id: thought.id,
           content: cleanedContent,
           confidence: thought.confidence,
+          confidenceSource: thought.confidenceSource ?? 'unknown',
+          // Issue #30: Currently intentionally mirrors `confidence` as an interim
+          // spec until multi-factor significance scoring (e.g. incorporating
+          // non-heuristic DPD scores) is designed without shifting rankings.
           significanceScore: thought.confidence,
           agentId: thought.agentId,
           category: category,

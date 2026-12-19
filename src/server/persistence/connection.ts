@@ -159,6 +159,7 @@ class ConnectionProvider {
         id TEXT PRIMARY KEY,
         thought_content TEXT NOT NULL,
         confidence REAL NOT NULL,
+        confidence_source TEXT NOT NULL DEFAULT 'unknown', -- 'ai' | 'heuristic' | 'unknown'
         significance_score REAL NOT NULL,
         agent_id TEXT,
         category TEXT,
@@ -464,6 +465,17 @@ class ConnectionProvider {
       }
     } catch (err) {
       log.error('DatabaseManager', 'Migration failed (unresolved_ideas.source)', err);
+    }
+
+    try {
+      // Issue #30: significant_thoughts gains confidence_source ('ai' | 'heuristic' | 'unknown')
+      const stCols = this._db.prepare(`PRAGMA table_info(significant_thoughts)`).all() as Array<{ name: string }>;
+      if (!stCols.some(c => c.name === 'confidence_source')) {
+        this._db.exec(`ALTER TABLE significant_thoughts ADD COLUMN confidence_source TEXT NOT NULL DEFAULT 'unknown'`);
+        log.info('DatabaseManager', 'Migrated significant_thoughts: added confidence_source column');
+      }
+    } catch (err) {
+      log.error('DatabaseManager', 'Migration failed (significant_thoughts.confidence_source)', err);
     }
   }
 

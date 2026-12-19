@@ -755,6 +755,7 @@ export class DPDEngine {
 
   private calculateLogicalConsistency(thoughts: StructuredThought[]): number {
     // Analyze logical coherence in thoughts
+    if (thoughts.length === 0) return 0.5;
     const avgCoherence = thoughts.reduce((sum, thought) => sum + (thought.logicalCoherence || 0.5), 0) / thoughts.length;
     return avgCoherence;
   }
