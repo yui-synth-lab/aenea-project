@@ -140,12 +140,13 @@ class ThoughtRepository {
 
       db.prepare(`
         INSERT OR REPLACE INTO significant_thoughts
-        (id, thought_content, confidence, significance_score, agent_id, category, timestamp)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        (id, thought_content, confidence, confidence_source, significance_score, agent_id, category, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         thought.id || Date.now().toString(),
         content,
         thought.confidence || 0,
+        thought.confidenceSource || thought.confidence_source || 'unknown',
         thought.significanceScore || 0.5,
         thought.agentId || 'unknown',
         thought.category || 'general',

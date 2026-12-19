@@ -123,6 +123,7 @@ export interface StructuredThought {
   content: string;
   reasoning: string;
   confidence: number; // 0-1 range
+  confidenceSource?: 'ai' | 'heuristic' | 'unknown'; // Provenance of confidence score (Issue #30)
   complexity?: number; // 0-1 range
   category: string;
   tags: string[];

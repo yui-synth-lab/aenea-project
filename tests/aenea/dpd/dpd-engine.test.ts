@@ -52,4 +52,11 @@ describe('DPDEngine weight updates', () => {
     expect(empathy).toBe(0.15);
     expect(Math.abs(empathy + coherence + dissonance - 1)).toBeLessThanOrEqual(0.001 + Number.EPSILON);
   });
+
+  it('returns finite logicalConsistency (0.5) when thoughts array is empty (Issue #30)', () => {
+    const engine = new DPDEngine({ empathy: 0.34, coherence: 0.33, dissonance: 0.33, timestamp: now, version: 1 });
+    const score = (engine as any).calculateLogicalConsistency([]);
+    expect(Number.isNaN(score)).toBe(false);
+    expect(score).toBe(0.5);
+  });
 });

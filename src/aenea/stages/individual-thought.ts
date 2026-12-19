@@ -123,9 +123,9 @@ export default class IndividualThoughtStage {
       const result = await agent.execute(enhancedPrompt, '必ず日本語で応答してください。中国語や他の言語を使用しないでください。');
 
       if (result.success && result.content) {
-        const confidence = await this.calculateResponseConfidence(result.content, agentId);
+        const { confidence, source: confidenceSource } = await this.calculateResponseConfidence(result.content, agentId);
 
-        log.info('Consciousness', `🎯 Calculated confidence for ${agentId}: ${confidence.toFixed(3)}`);
+        log.info('Consciousness', `🎯 Calculated confidence for ${agentId}: ${confidence.toFixed(3)} (source=${confidenceSource})`);
 
         const thought: StructuredThought = {
           id: `${agentId}_${thoughtCycle.id || Date.now()}`,
@@ -133,6 +133,7 @@ export default class IndividualThoughtStage {
           content: result.content,
           reasoning: '', // Will be extracted later if needed
           confidence: confidence,
+          confidenceSource: confidenceSource,
           timestamp: Date.now(),
           systemClock: 0, // Will be set by consciousness backend
           trigger: trigger.question,
@@ -290,12 +291,15 @@ export default class IndividualThoughtStage {
     }
   }
 
-  private async calculateResponseConfidence(content: string, agentId: string): Promise<number> {
+  private async calculateResponseConfidence(
+    content: string,
+    agentId: string
+  ): Promise<{ confidence: number; source: 'ai' | 'heuristic' }> {
     // Use system agent for AI-powered confidence evaluation
     const systemAgent = this.agents.get('system');
     if (!systemAgent) {
       // Fallback to heuristic if system agent not available
-      return this.heuristicConfidenceCalculation(content);
+      return { confidence: this.heuristicConfidenceCalculation(content), source: 'heuristic' };
     }
 
     try {
@@ -309,7 +313,7 @@ export default class IndividualThoughtStage {
           const confidence = parseFloat(match);
           if (!isNaN(confidence) && confidence >= 0 && confidence <= 1) {
             log.info('Consciousness', `🎯 AI-calculated confidence for ${agentId}: ${confidence.toFixed(3)}`);
-            return confidence;
+            return { confidence, source: 'ai' };
           }
         }
       }
@@ -318,7 +322,7 @@ export default class IndividualThoughtStage {
     }
 
     // Fallback to heuristic
-    return this.heuristicConfidenceCalculation(content);
+    return { confidence: this.heuristicConfidenceCalculation(content), source: 'heuristic' };
   }
 
   private heuristicConfidenceCalculation(content: string): number {
