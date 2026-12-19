@@ -81,6 +81,13 @@ export class MemoryConsolidator {
         return { beliefs_created: 0, beliefs_updated: 0, thoughts_processed: 0, duration_ms: Date.now() - startTime };
       }
 
+      // Detect contradictions between qualified thoughts and existing beliefs (Issue #31)
+      for (const thought of qualifiedThoughts) {
+        if (thought.thought_content) {
+          this.detectBeliefContradictions(thought.thought_content, thought.id, existingBeliefs);
+        }
+      }
+
       // Extract beliefs using AI
       const extractionResult = await this.extractBeliefs(qualifiedThoughts, existingBeliefs);
 
@@ -655,20 +662,26 @@ ${thoughtsSummary}${existingBeliefsSection}
    * Detect contradictions between new thought and existing beliefs
    * @param thoughtContent The new thought content to check
    * @param thoughtId Optional thought ID for tracking
+   * @param beliefsOverride Optional pre-fetched beliefs list to avoid redundant DB reads
    * @returns Array of contradicted belief IDs
    */
-  detectBeliefContradictions(thoughtContent: string, thoughtId?: string): number[] {
+  detectBeliefContradictions(
+    thoughtContent: string,
+    thoughtId?: string,
+    beliefsOverride?: CoreBelief[]
+  ): number[] {
     try {
-      const allBeliefs = this.getExistingBeliefs();
+      const allBeliefs = beliefsOverride ?? this.getExistingBeliefs();
       const contradictedBeliefs: number[] = [];
 
-      // Detect semantic contradictions using keywords
+      // Detect semantic contradictions using explicit predicate polarity patterns
+      // (avoid bare substrings like "ない" or "だ" that trigger false positives in Japanese).
       const negationPatterns = [
-        { pattern: /ではない|でない|ない/, opposite: /である|です|だ/ },
+        { pattern: /ではない|でない|とは限らない|というわけではない/, opposite: /である|なのだ|に違いない/ },
         { pattern: /不可能|できない|無理/, opposite: /可能|できる/ },
         { pattern: /存在しない/, opposite: /存在する/ },
         { pattern: /意味がない/, opposite: /意味がある/ },
-        { pattern: /重要でない/, opposite: /重要/ }
+        { pattern: /重要でない/, opposite: /重要である|重要だ/ }
       ];
 
       for (const belief of allBeliefs) {
@@ -684,13 +697,13 @@ ${thoughtsSummary}${existingBeliefsSection}
 
           if ((thoughtHasNegation && beliefHasAffirmation) ||
               (thoughtHasAffirmation && beliefHasNegation)) {
-            // Check for shared keywords using bigram similarity
+            // Check for shared keywords using token similarity
             const thoughtWords = this.tokenize(thoughtContent);
             const beliefWords = this.tokenize(belief.belief_content);
             const similarity = this.jaccardSimilarity(thoughtWords, beliefWords);
 
-            // If texts are similar enough (share content) but have opposite meanings
-            if (similarity > 0.15) {
+            // If texts share substantial topic overlap but have opposite polarity
+            if (similarity >= 0.3) {
               contradictedBeliefs.push(belief.id!);
 
               // Reduce confidence by 10%
